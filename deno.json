@@ -2,5 +2,8 @@
   "imports": {
     "@/": "./src/"
   },
+  "tasks": {
+    "run": "deno run --allow-read src/main.ts"
+  },
   "lock": false
 }

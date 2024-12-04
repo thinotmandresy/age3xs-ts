@@ -1,0 +1,57 @@
+import { DiagnosticSeverity } from "@/diagnostics/diagnostics.ts";
+
+export interface ErrorDefinition {
+  readonly severity: DiagnosticSeverity;
+  readonly message: string;
+  readonly params?: readonly string[];
+}
+
+export enum ErrorCode {
+  UNKNOWN_ERROR = "UNKNOWN_ERROR",
+
+  FS_FILE_NOT_FOUND = "E00001",
+  FS_PERMISSION_DENIED = "E00002",
+  FS_IS_A_DIRECTORY = "E00003",
+
+  LEX_UNTERMINATED_STRING = "E10001",
+  LEX_INVALID_NUMBER = "E10002",
+  LEX_UNKNOWN_CHAR = "E10003",
+}
+
+const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
+  [ErrorCode.UNKNOWN_ERROR]: {
+    severity: "error",
+    message: "An unknown error occurred.",
+  },
+
+  [ErrorCode.FS_FILE_NOT_FOUND]: {
+    severity: "error",
+    message: "File not found.",
+  },
+  [ErrorCode.FS_PERMISSION_DENIED]: {
+    severity: "error",
+    message: "Permission denied.",
+  },
+  [ErrorCode.FS_IS_A_DIRECTORY]: {
+    severity: "error",
+    message: "Is a directory.",
+  },
+
+  [ErrorCode.LEX_UNTERMINATED_STRING]: {
+    severity: "error",
+    message: "Unterminated string literal.",
+  },
+  [ErrorCode.LEX_INVALID_NUMBER]: {
+    severity: "error",
+    message: "Invalid number literal.",
+  },
+  [ErrorCode.LEX_UNKNOWN_CHAR]: {
+    severity: "error",
+    message: "Unknown character : {char}.",
+    params: ["char"],
+  },
+};
+
+export function getErrorDefinition(code: ErrorCode): ErrorDefinition {
+  return ErrorRegistry[code];
+}
