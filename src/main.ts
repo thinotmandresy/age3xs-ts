@@ -2,6 +2,8 @@ import { parseCLIArgs } from "@/cli/cli.ts";
 import { Configs } from "@/configs/configs.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { Lexer } from "@/lexer/lexer.ts";
+import { Parser } from "@/parser/parser.ts";
+import * as path from "@std/path";
 
 const args = Deno.args;
 
@@ -14,7 +16,11 @@ if (!cliArgs) {
 Configs.init(cliArgs.configPath);
 
 const lexer = new Lexer(cliArgs.scriptPath);
-const _tokens = lexer.tokenize();
+const tokens = lexer.tokenize();
+
+const rootDir = path.dirname(cliArgs.scriptPath);
+const parser = new Parser(tokens, rootDir);
+const _ast = parser.parse();
 
 const errors = Diagnostics.getErrors();
 const warnings = Diagnostics.getWarnings();

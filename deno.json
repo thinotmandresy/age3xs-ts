@@ -1,6 +1,7 @@
 {
   "imports": {
-    "@/": "./src/"
+    "@/": "./src/",
+    "@std/path": "jsr:@std/path@^1.0.4"
   },
   "tasks": {
     "run": "deno run --allow-read src/main.ts"

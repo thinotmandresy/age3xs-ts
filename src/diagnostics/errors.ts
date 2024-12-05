@@ -16,6 +16,11 @@ export enum ErrorCode {
   LEX_UNTERMINATED_STRING = "E10001",
   LEX_INVALID_NUMBER = "E10002",
   LEX_UNKNOWN_CHAR = "E10003",
+
+  SYN_TOKEN_MISMATCH = "E20001",
+
+  INCLUDE_CIRCULAR = "E30001",
+  INCLUDE_DUPLICATE = "E30002",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -49,6 +54,23 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Unknown character : {char}.",
     params: ["char"],
+  },
+
+  [ErrorCode.SYN_TOKEN_MISMATCH]: {
+    severity: "error",
+    message: "Expected token {expected}, but found {found}.",
+    params: ["expected", "found"],
+  },
+
+  [ErrorCode.INCLUDE_CIRCULAR]: {
+    severity: "error",
+    message: "Circular include detected: {cycle}.",
+    params: ["cycle"],
+  },
+  [ErrorCode.INCLUDE_DUPLICATE]: {
+    severity: "error",
+    message: "Duplicate include detected: {file}.",
+    params: ["file"],
   },
 };
 
