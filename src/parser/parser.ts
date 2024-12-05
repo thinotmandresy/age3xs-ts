@@ -1,7 +1,7 @@
 import * as path from "@std/path";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
-import { ErrorNode, Include, Program, Stmt } from "./ast.ts";
+import { Block, ErrorNode, Include, Program, RuleDef, Stmt } from "./ast.ts";
 import { Token, TokenType, tokenTypeToString } from "@/lexer/token.ts";
 import { Lexer } from "@/lexer/lexer.ts";
 
@@ -40,6 +40,8 @@ export class Parser {
     try {
       switch (this.peek().type) {
         case TokenType.INCLUDE: return this.parseInclude();
+        case TokenType.LBRACE:  return this.parseBlock();
+        case TokenType.RULE:    return this.parseRuleDef();
         default: break;
       }
     } catch (_error) {
@@ -113,6 +115,64 @@ export class Parser {
     Parser.includeStack.pop();
 
     return program.stmts;
+  }
+
+  private parseBlock(): Block {
+    const openBraceToken = this.consume(TokenType.LBRACE);
+    const stmts: Stmt[] = [];
+
+    while (!this.isAtEnd() && this.peek().type !== TokenType.RBRACE) {
+      stmts.push(this.parseStmt());
+    }
+
+    this.consume(TokenType.RBRACE);
+
+    return {
+      kind: "Block",
+      stmts,
+      location: openBraceToken.location,
+    };
+  }
+
+  private parseRuleDef(): RuleDef {
+    const ruleToken = this.advance();
+    const attributes: Record<string, string | number | null> = {};
+
+    const identifierToken = this.consume(TokenType.IDENTIFIER);
+
+    while (!this.isAtEnd() && this.peek().type === TokenType.RULE_ATTRIBUTE) {
+      const attributeName = this.advance().lexeme;
+      let attributeValue: string | number | null = null;
+      if (["minInterval", "maxInterval", "priority"].includes(attributeName)) {
+        const valueToken = this.consume();
+        if (valueToken.type === TokenType.INT_LIT) {
+          attributeValue = parseInt(valueToken.lexeme, 10);
+        } else if (valueToken.type === TokenType.IDENTIFIER) {
+          attributeValue = valueToken.lexeme;
+        } else {
+          const { location } = valueToken;
+          Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, location, {
+            expected: "integer literal or identifier",
+            found: tokenTypeToString(valueToken.type),
+          });
+        }
+      } else if (attributeName === "group") {
+        attributeValue = this.consume(TokenType.IDENTIFIER).lexeme;
+        attributes[attributeName] = attributeValue;
+      } else {
+        attributes[attributeName] = null;
+      }
+    }
+
+    const body = this.parseBlock();
+
+    return {
+      kind: "RuleDef",
+      name: identifierToken.lexeme,
+      attributes,
+      body,
+      location: ruleToken.location,
+    };
   }
 
   private isAtEnd(): boolean {

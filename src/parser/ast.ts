@@ -3,7 +3,9 @@ import { SourceLocation } from "@/lexer/token.ts";
 export type NodeKind =
   | "Error"
   | "Program"
-  | "Include";
+  | "Include"
+  | "Block"
+  | "RuleDef";
 
 export interface Stmt {
   kind: NodeKind;
@@ -22,4 +24,16 @@ export interface Program extends Stmt {
 export interface Include extends Stmt {
   kind: "Include";
   path: string;
+}
+
+export interface Block extends Stmt {
+  kind: "Block";
+  stmts: Stmt[];
+}
+
+export interface RuleDef extends Stmt {
+  kind: "RuleDef";
+  name: string;
+  attributes: Record<string, string | number | null>;
+  body: Block;
 }
