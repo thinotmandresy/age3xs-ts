@@ -1,7 +1,27 @@
 import * as path from "@std/path";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
-import { Block, ErrorNode, Include, Program, RuleDef, Stmt } from "./ast.ts";
+import {
+  ErrorNode,
+  Stmt,
+  Program,
+  Include,
+  Block,
+  RuleDef,
+  // Expressions
+  Expr,
+  BinaryExpr,
+  UnaryExpr,
+  TernaryExpr,
+  CallExpr,
+  MemberExpr,
+  Identifier,
+  BoolLiteral,
+  IntLiteral,
+  FloatLiteral,
+  StringLiteral,
+  ExprStmt,
+} from "./ast.ts";
 import { Token, TokenType, tokenTypeToString } from "@/lexer/token.ts";
 import { Lexer } from "@/lexer/lexer.ts";
 
@@ -37,26 +57,20 @@ export class Parser {
   }
 
   private parseStmt(): Stmt {
-    try {
-      switch (this.peek().type) {
-        case TokenType.INCLUDE: return this.parseInclude();
-        case TokenType.LBRACE:  return this.parseBlock();
-        case TokenType.RULE:    return this.parseRuleDef();
-        default: break;
-      }
-    } catch (_error) {
-      const { location } = this.peek();
-      return {
-        kind: "Error",
-        location,
-      } as ErrorNode;
+    switch (this.peek().type) {
+      case TokenType.INCLUDE: return this.parseInclude();
+      case TokenType.LBRACE:  return this.parseBlock();
+      case TokenType.RULE:    return this.parseRuleDef();
+      default: break;
     }
 
-    // TODO expr
+    const expr = this.parseExpr();
+    this.consume(TokenType.SEMI);
     return {
-      kind: "Error",
-      location: this.peek().location,
-    } as ErrorNode;
+      kind: "ExprStmt",
+      expr,
+      location: expr.location,
+    } as ExprStmt;
   }
 
   private parseInclude(): Include {
@@ -173,6 +187,300 @@ export class Parser {
       body,
       location: ruleToken.location,
     };
+  }
+
+  private prefixBindingPower(type: TokenType): number | null {
+    switch (type) {
+      case TokenType.BANG:
+      case TokenType.BIT_NOT:
+      case TokenType.MINUS:
+      case TokenType.INCR:
+      case TokenType.DECR:
+        return 19;
+      default:
+        return null;
+    }
+  }
+
+  private postfixBindingPower(type: TokenType): number | null {
+    switch (type) {
+      case TokenType.INCR:
+      case TokenType.DECR:
+        return 21;
+      case TokenType.LSQUARE:
+        return 21;
+      default:
+        return null;
+    }
+  }
+
+  private infixBindingPower(type: TokenType): [number, number] | null {
+    switch (type) {
+      case TokenType.ASSIGN:
+      case TokenType.PLUS_ASSIGN:
+      case TokenType.MINUS_ASSIGN:
+      case TokenType.STAR_ASSIGN:
+      case TokenType.SLASH_ASSIGN:
+      case TokenType.PERCENT_ASSIGN:
+      case TokenType.AND_ASSIGN:
+      case TokenType.OR_ASSIGN:
+      case TokenType.XOR_ASSIGN:
+      case TokenType.LSHIFT_ASSIGN:
+      case TokenType.RSHIFT_ASSIGN:
+        return [2, 1];
+      
+      case TokenType.QUESTION:
+        return [4, 3];
+      
+      case TokenType.OR:
+        return [5, 6];
+      
+      case TokenType.AND:
+        return [7, 8];
+      
+      case TokenType.BIT_OR:
+        return [9, 10];
+      
+      case TokenType.BIT_XOR:
+        return [11, 12];
+      
+      case TokenType.BIT_AND:
+        return [13, 14];
+      
+      case TokenType.EQ:
+      case TokenType.NEQ:
+        return [15, 16];
+      
+      case TokenType.LT:
+      case TokenType.LTE:
+      case TokenType.GT:
+      case TokenType.GTE:
+        return [17, 18];
+      
+      case TokenType.LSHIFT:
+      case TokenType.RSHIFT:
+        return [19, 20];
+      
+      case TokenType.PLUS:
+      case TokenType.MINUS:
+        return [21, 22];
+      
+      case TokenType.STAR:
+      case TokenType.SLASH:
+      case TokenType.PERCENT:
+        return [23, 24];
+      
+      case TokenType.DOT:
+        return [27, 28];
+      
+      case TokenType.LPAREN:
+        return [27, 28];
+      
+      default:
+        return null;
+    }
+  }
+
+  public parseExpr(minBp = 0): Expr {
+    return this.parseExprBp(minBp);
+  }
+
+  private parseExprBp(minBp: number): Expr {
+    let lhs = this.parsePrefixExpr();
+
+    // Main Pratt parsing loop
+    while (true) {
+      const token = this.peek();
+      
+      if (token.type === TokenType.EOF || token.type === TokenType.SEMI) {
+        break;
+      }
+
+      const postfixBp = this.postfixBindingPower(token.type);
+      if (postfixBp !== null) {
+        if (postfixBp < minBp) {
+          break;
+        }
+
+        this.advance();
+
+        if (token.type === TokenType.LSQUARE) {
+          const index = this.parseExprBp(0);
+          this.consume(TokenType.RSQUARE);
+          lhs = {
+            kind: "MemberExpr",
+            object: lhs,
+            property: index,
+            location: token.location,
+          } as MemberExpr;
+        } else {
+          lhs = {
+            kind: "UnaryExpr",
+            operator: token.lexeme,
+            operand: lhs,
+            prefix: false,
+            location: token.location,
+          } as UnaryExpr;
+        }
+        continue;
+      }
+
+      const infixBp = this.infixBindingPower(token.type);
+      if (infixBp !== null) {
+        const [lBp, rBp] = infixBp;
+        if (lBp < minBp) {
+          break;
+        }
+
+        this.advance();
+
+        if (token.type === TokenType.QUESTION) {
+          const consequent = this.parseExprBp(0);
+          this.consume(TokenType.COLON);
+          const alternate = this.parseExprBp(rBp);
+          lhs = {
+            kind: "TernaryExpr",
+            condition: lhs,
+            consequent,
+            alternate,
+            location: token.location,
+          } as TernaryExpr;
+        } else if (token.type === TokenType.LPAREN) {
+          const args: Expr[] = [];
+          if (this.peek().type !== TokenType.RPAREN) {
+            do {
+              if (this.peek().type === TokenType.COMMA) {
+                this.advance();
+              }
+              args.push(this.parseExprBp(0));
+            } while (this.peek().type === TokenType.COMMA);
+          }
+          this.consume(TokenType.RPAREN);
+          lhs = {
+            kind: "CallExpr",
+            callee: lhs,
+            args,
+            location: token.location,
+          } as CallExpr;
+        } else if (token.type === TokenType.DOT) {
+          const property = this.consume(TokenType.IDENTIFIER);
+          lhs = {
+            kind: "MemberExpr",
+            object: lhs,
+            property: {
+              kind: "Identifier",
+              name: property.lexeme,
+              location: property.location,
+            } as Identifier,
+            location: token.location,
+          } as MemberExpr;
+        } else {
+          const rhs = this.parseExprBp(rBp);
+          lhs = {
+            kind: "BinaryExpr",
+            left: lhs,
+            operator: token.lexeme,
+            right: rhs,
+            location: token.location,
+          } as BinaryExpr;
+        }
+        continue;
+      }
+
+      // Stop if no matching op
+      break;
+    }
+
+    return lhs;
+  }
+
+  private parsePrefixExpr(): Expr {
+    const token = this.peek();
+
+    const prefixBp = this.prefixBindingPower(token.type);
+    if (prefixBp !== null) {
+      const operator = this.advance();
+      const operand = this.parseExprBp(prefixBp);
+      return {
+        kind: "UnaryExpr",
+        operator: operator.lexeme,
+        operand,
+        prefix: true,
+        location: operator.location,
+      } as UnaryExpr;
+    }
+
+    return this.parsePrimaryExpr();
+  }
+
+  private parsePrimaryExpr(): Expr {
+    const token = this.peek();
+
+    switch (token.type) {
+      case TokenType.IDENTIFIER: {
+        const idToken = this.advance();
+        return {
+          kind: "Identifier",
+          name: idToken.lexeme,
+          location: idToken.location,
+        } as Identifier;
+      }
+
+      case TokenType.INT_LIT: {
+        const intToken = this.advance();
+        return {
+          kind: "IntLiteral",
+          value: parseInt(intToken.lexeme, 10),
+          location: intToken.location,
+        } as IntLiteral;
+      }
+
+      case TokenType.FLOAT_LIT: {
+        const floatToken = this.advance();
+        return {
+          kind: "FloatLiteral",
+          value: parseFloat(floatToken.lexeme),
+          location: floatToken.location,
+        } as FloatLiteral;
+      }
+
+      case TokenType.STRING_LIT: {
+        const stringToken = this.advance();
+        return {
+          kind: "StringLiteral",
+          value: stringToken.lexeme,
+          location: stringToken.location,
+        } as StringLiteral;
+      }
+
+      case TokenType.BOOL_LIT: {
+        const boolToken = this.advance();
+        return {
+          kind: "BoolLiteral",
+          value: boolToken.lexeme === "true",
+          location: boolToken.location,
+        } as BoolLiteral;
+      }
+
+      case TokenType.LPAREN: {
+        this.advance();
+        const expr = this.parseExprBp(0);
+        this.consume(TokenType.RPAREN);
+        return expr;
+      }
+
+      default: {
+        Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, token.location, {
+          expected: "expression",
+          found: tokenTypeToString(token.type),
+        });
+        this.advance();
+        return {
+          kind: "Error",
+          location: token.location,
+        } as ErrorNode;
+      }
+    }
   }
 
   private isAtEnd(): boolean {
