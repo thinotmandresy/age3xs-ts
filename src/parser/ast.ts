@@ -6,6 +6,9 @@ export type NodeKind =
   | "Include"
   | "Block"
   | "RuleDef"
+  | "VarDef"
+  | "FuncDef"
+  | "Param"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -48,6 +51,30 @@ export interface RuleDef extends Stmt {
   name: string;
   attributes: Record<string, string | number | null>;
   body: Block;
+}
+
+export interface VarDef extends Stmt {
+  kind: "VarDef";
+  modifiers: string[];
+  type: string;
+  name: string;
+  initializer: Expr | null;
+}
+
+export interface FuncDef extends Stmt {
+  kind: "FuncDef";
+  modifiers: string[];
+  returnType: string;
+  name: string;
+  params: Param[];
+  body: Block;
+}
+
+export interface Param extends Stmt {
+  kind: "Param";
+  type: string;
+  name: string;
+  defaultValue: Expr | null;
 }
 
 // Expressions

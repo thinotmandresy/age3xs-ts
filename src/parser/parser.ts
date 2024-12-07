@@ -8,6 +8,9 @@ import {
   Include,
   Block,
   RuleDef,
+  VarDef,
+  FuncDef,
+  Param,
   // Expressions
   Expr,
   BinaryExpr,
@@ -61,6 +64,17 @@ export class Parser {
       case TokenType.INCLUDE: return this.parseInclude();
       case TokenType.LBRACE:  return this.parseBlock();
       case TokenType.RULE:    return this.parseRuleDef();
+      case TokenType.MUTABLE:
+      case TokenType.EXTERN:
+      case TokenType.CONST:
+      case TokenType.STATIC:
+      case TokenType.PRIMITIVE:
+        return this.parseVarOrFuncDef();
+      case TokenType.IDENTIFIER:
+        if (this.isVarOrFuncDef()) {
+        return this.parseVarOrFuncDef();
+        }
+        break;
       default: break;
     }
 
@@ -187,6 +201,129 @@ export class Parser {
       body,
       location: ruleToken.location,
     };
+  }
+
+  private isVarOrFuncDef(): boolean {
+    const type = this.peek().type;
+    return (type === TokenType.IDENTIFIER && this.peek(1).type === TokenType.IDENTIFIER) ||
+           type === TokenType.PRIMITIVE ||
+           type === TokenType.MUTABLE ||
+           type === TokenType.EXTERN ||
+           type === TokenType.CONST ||
+           type === TokenType.STATIC;
+  }
+
+  private parseVarOrFuncDef(): VarDef | FuncDef {
+    const location = this.peek().location;
+    const modifiers: string[] = [];
+
+    while ([TokenType.MUTABLE, TokenType.EXTERN, TokenType.CONST, TokenType.STATIC].includes(this.peek().type)) {
+      modifiers.push(this.advance().lexeme);
+    }
+
+    const typeSpecifier = this.parseTypeSpecifier();
+
+    const nameToken = this.consume(TokenType.IDENTIFIER);
+
+    if (this.peek().type === TokenType.LPAREN) {
+      // Function definition
+      const params = this.parseParamList();
+      const body = this.parseBlock();
+      return {
+        kind: "FuncDef",
+        modifiers,
+        returnType: typeSpecifier,
+        name: nameToken.lexeme,
+        params,
+        body,
+        location,
+      };
+    } else {
+      // Variable definition
+      let initializer: Expr | null = null;
+      if (this.peek().type === TokenType.ASSIGN) {
+        this.advance();
+        initializer = this.parseExpr();
+      }
+      this.consume(TokenType.SEMI);
+      return {
+        kind: "VarDef",
+        modifiers,
+        type: typeSpecifier,
+        name: nameToken.lexeme,
+        initializer,
+        location,
+      };
+    }
+  }
+
+  private parseTypeSpecifier(): string {
+    let typeSpecifier = "";
+    let parensCount = 0;
+
+    while (true) {
+      if (this.peek().type === TokenType.PRIMITIVE || this.peek().type === TokenType.IDENTIFIER) {
+        if (parensCount === 0 && typeSpecifier.length > 0) {
+          break;
+        } else {
+          typeSpecifier += this.advance().lexeme;
+        }
+      } else if (this.peek().type === TokenType.LPAREN) {
+        typeSpecifier += this.advance().lexeme;
+        parensCount++;
+      } else if (this.peek().type === TokenType.RPAREN && parensCount > 0) {
+        typeSpecifier += this.advance().lexeme;
+        parensCount--;
+      } else {
+        break;
+      }
+    }
+
+    if (parensCount > 0) {
+      const token = this.peek();
+      Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, token.location, {
+        expected: `${parensCount} more ')'`,
+        found: tokenTypeToString(token.type),
+      });
+    }
+
+    return typeSpecifier;
+  }
+
+  private parseParamList(): Param[] {
+    const params: Param[] = [];
+    this.consume(TokenType.LPAREN);
+
+    if (this.peek().type === TokenType.PRIMITIVE && this.peek().lexeme === "void" && this.peek(1).type === TokenType.RPAREN) {
+      this.advance();
+      this.consume(TokenType.RPAREN);
+      return params;
+    }
+
+    if (this.peek().type !== TokenType.RPAREN) {
+      do {
+        if (this.peek().type === TokenType.COMMA) {
+          this.advance();
+        }
+        const paramType = this.parseTypeSpecifier();
+        const paramNameToken = this.consume(TokenType.IDENTIFIER);
+        let defaultValue: Expr | null = null;
+        if (this.peek().type === TokenType.ASSIGN) {
+          this.advance();
+          defaultValue = this.parseExpr();
+        }
+        params.push({
+          kind: "Param",
+          type: paramType,
+          name: paramNameToken.lexeme,
+          defaultValue,
+          location: paramNameToken.location,
+        });
+      } while (this.peek().type === TokenType.COMMA);
+    }
+
+    this.consume(TokenType.RPAREN);
+    return params;
   }
 
   private prefixBindingPower(type: TokenType): number | null {
