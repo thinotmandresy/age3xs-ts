@@ -13,6 +13,7 @@ export type NodeKind =
   | "SwitchStmt"
   | "CaseClause"
   | "ForStmt"
+  | "WhileStmt"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -109,6 +110,12 @@ export interface ForStmt extends Stmt {
   update: Expr | null;
   body: Stmt;
   isLegacy: boolean;
+}
+
+export interface WhileStmt extends Stmt {
+  kind: "WhileStmt";
+  condition: Expr;
+  body: Stmt;
 }
 
 // Expressions

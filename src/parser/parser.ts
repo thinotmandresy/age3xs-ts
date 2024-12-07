@@ -16,6 +16,7 @@ import {
   SwitchStmt,
   CaseClause,
   ForStmt,
+  WhileStmt,
   // Expressions
   Expr,
   BinaryExpr,
@@ -72,6 +73,7 @@ export class Parser {
       case TokenType.IF:      return this.parseIfStmt();
       case TokenType.SWITCH:  return this.parseSwitchStmt();
       case TokenType.FOR:     return this.parseForStmt();
+      case TokenType.WHILE:   return this.parseWhileStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -535,6 +537,20 @@ export class Parser {
       body,
       isLegacy: false,
       location: forToken.location,
+    };
+  }
+
+  private parseWhileStmt(): WhileStmt {
+    const whileToken = this.consume(TokenType.WHILE);
+    this.consume(TokenType.LPAREN);
+    const condition = this.parseExpr();
+    this.consume(TokenType.RPAREN);
+    const body = this.parseStmt();
+    return {
+      kind: "WhileStmt",
+      condition,
+      body,
+      location: whileToken.location,
     };
   }
 
