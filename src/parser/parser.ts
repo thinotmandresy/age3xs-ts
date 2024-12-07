@@ -7,11 +7,14 @@ import {
   Program,
   Include,
   Block,
+  NonBlockStmt,
   RuleDef,
   VarDef,
   FuncDef,
   Param,
   IfStmt,
+  SwitchStmt,
+  CaseClause,
   // Expressions
   Expr,
   BinaryExpr,
@@ -66,6 +69,7 @@ export class Parser {
       case TokenType.LBRACE:  return this.parseBlock();
       case TokenType.RULE:    return this.parseRuleDef();
       case TokenType.IF:      return this.parseIfStmt();
+      case TokenType.SWITCH:  return this.parseSwitchStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -162,6 +166,17 @@ export class Parser {
       stmts,
       location: openBraceToken.location,
     };
+  }
+
+  private parseNonBlockStmt(): NonBlockStmt {
+    const stmt = this.parseStmt();
+    if (stmt.kind === "Block") {
+      Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, stmt.location, {
+        expected: "non-block statement",
+        found: "block statement",
+      });
+    }
+    return stmt as NonBlockStmt;
   }
 
   private parseRuleDef(): RuleDef {
@@ -346,6 +361,83 @@ export class Parser {
       alternate,
       location: ifToken.location,
     };
+  }
+
+  private parseSwitchStmt(): SwitchStmt {
+    const switchToken = this.consume(TokenType.SWITCH);
+    this.consume(TokenType.LPAREN);
+    const discriminant = this.parseExpr();
+    this.consume(TokenType.RPAREN);
+    this.consume(TokenType.LBRACE);
+    
+    const cases: CaseClause[] = [];
+    
+    while (!this.isAtEnd() && this.peek().type !== TokenType.RBRACE) {
+      if (this.peek().type === TokenType.CASE) {
+        cases.push(this.parseCaseClause());
+      } else if (this.peek().type === TokenType.DEFAULT) {
+        cases.push(this.parseDefaultCase());
+      } else {
+        Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, this.peek().location, {
+          expected: "case, default, or }",
+          found: tokenTypeToString(this.peek().type),
+        });
+        this.advance();
+      }
+    }
+    
+    this.consume(TokenType.RBRACE);
+    return {
+      kind: "SwitchStmt",
+      discriminant,
+      cases,
+      location: switchToken.location,
+    };
+  }
+
+  private parseCaseClause(): CaseClause {
+    const caseToken = this.consume(TokenType.CASE);
+    const test = this.parseExpr();
+    this.consume(TokenType.COLON);
+    const consequent = this.parseCaseConsequent();
+    
+    return {
+      kind: "CaseClause",
+      test,
+      consequent,
+      location: caseToken.location,
+    };
+  }
+
+  private parseDefaultCase(): CaseClause {
+    const defaultToken = this.consume(TokenType.DEFAULT);
+    this.consume(TokenType.COLON);
+    const consequent = this.parseCaseConsequent();
+    
+    return {
+      kind: "CaseClause",
+      test: null,
+      consequent,
+      location: defaultToken.location,
+    };
+  }
+
+  private parseCaseConsequent(): NonBlockStmt[] | Block {
+    if (this.peek().type === TokenType.LBRACE) {
+      return this.parseBlock();
+    }
+    
+    const stmts: NonBlockStmt[] = [];
+    while (
+      !this.isAtEnd() &&
+      this.peek().type !== TokenType.CASE &&
+      this.peek().type !== TokenType.DEFAULT &&
+      this.peek().type !== TokenType.RBRACE
+    ) {
+      stmts.push(this.parseNonBlockStmt());
+    }
+    
+    return stmts;
   }
 
   private prefixBindingPower(type: TokenType): number | null {

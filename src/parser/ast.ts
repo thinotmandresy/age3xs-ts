@@ -10,6 +10,8 @@ export type NodeKind =
   | "FuncDef"
   | "Param"
   | "IfStmt"
+  | "SwitchStmt"
+  | "CaseClause"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -47,6 +49,8 @@ export interface Block extends Stmt {
   stmts: Stmt[];
 }
 
+export type NonBlockStmt = Exclude<Stmt, Block>;
+
 export interface RuleDef extends Stmt {
   kind: "RuleDef";
   name: string;
@@ -83,6 +87,18 @@ export interface IfStmt extends Stmt {
   condition: Expr;
   consequent: Stmt;
   alternate: Stmt | null;
+}
+
+export interface SwitchStmt extends Stmt {
+  kind: "SwitchStmt";
+  discriminant: Expr;
+  cases: CaseClause[];
+}
+
+export interface CaseClause extends Stmt {
+  kind: "CaseClause";
+  test: Expr | null;
+  consequent: NonBlockStmt[] | Block | null;
 }
 
 // Expressions
