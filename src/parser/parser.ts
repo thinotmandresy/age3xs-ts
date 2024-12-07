@@ -17,6 +17,8 @@ import {
   CaseClause,
   ForStmt,
   WhileStmt,
+  Label,
+  GotoStmt,
   // Expressions
   Expr,
   BinaryExpr,
@@ -74,6 +76,8 @@ export class Parser {
       case TokenType.SWITCH:  return this.parseSwitchStmt();
       case TokenType.FOR:     return this.parseForStmt();
       case TokenType.WHILE:   return this.parseWhileStmt();
+      case TokenType.LABEL:   return this.parseLabel();
+      case TokenType.GOTO:    return this.parseGotoStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -551,6 +555,28 @@ export class Parser {
       condition,
       body,
       location: whileToken.location,
+    };
+  }
+
+  private parseLabel(): Label {
+    const labelToken = this.consume(TokenType.LABEL);
+    const nameToken = this.consume(TokenType.IDENTIFIER);
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "Label",
+      name: nameToken.lexeme,
+      location: labelToken.location,
+    };
+  }
+
+  private parseGotoStmt(): GotoStmt {
+    const gotoToken = this.consume(TokenType.GOTO);
+    const labelToken = this.consume(TokenType.IDENTIFIER);
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "GotoStmt",
+      label: labelToken.lexeme,
+      location: gotoToken.location,
     };
   }
 

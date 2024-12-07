@@ -14,6 +14,8 @@ export type NodeKind =
   | "CaseClause"
   | "ForStmt"
   | "WhileStmt"
+  | "Label"
+  | "GotoStmt"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -116,6 +118,16 @@ export interface WhileStmt extends Stmt {
   kind: "WhileStmt";
   condition: Expr;
   body: Stmt;
+}
+
+export interface Label extends Stmt {
+  kind: "Label";
+  name: string;
+}
+
+export interface GotoStmt extends Stmt {
+  kind: "GotoStmt";
+  label: string;
 }
 
 // Expressions
