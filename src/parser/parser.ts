@@ -12,6 +12,7 @@ import {
   VarDef,
   FuncDef,
   Param,
+  ClassDef,
   IfStmt,
   SwitchStmt,
   CaseClause,
@@ -86,6 +87,7 @@ export class Parser {
       case TokenType.CONTINUE:   return this.parseContinueStmt();
       case TokenType.RETURN:     return this.parseReturnStmt();
       case TokenType.BREAKPOINT: return this.parseBreakpointStmt();
+      case TokenType.CLASS:      return this.parseClassDef();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -357,6 +359,41 @@ export class Parser {
 
     this.consume(TokenType.RPAREN);
     return params;
+  }
+
+  private parseClassDef(): ClassDef {
+    const classToken = this.consume(TokenType.CLASS);
+    const nameToken = this.consume(TokenType.IDENTIFIER);
+    this.consume(TokenType.LBRACE);
+
+    const members: VarDef[] = [];
+    while (!this.isAtEnd() && this.peek().type !== TokenType.RBRACE) {
+      if (this.isVarOrFuncDef()) {
+        const member = this.parseVarOrFuncDef();
+        if (member.kind === "VarDef") {
+          members.push(member);
+        } else {
+          Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, member.location, {
+            expected: "variable declaration in class body",
+            found: "function declaration",
+          });
+        }
+      } else {
+        Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, this.peek().location, {
+          expected: "variable declaration or }",
+          found: tokenTypeToString(this.peek().type),
+        });
+        this.advance();
+      }
+    }
+  
+    this.consume(TokenType.RBRACE);
+    return {
+      kind: "ClassDef",
+      name: nameToken.lexeme,
+      members,
+      location: classToken.location,
+    };
   }
 
   private parseIfStmt(): IfStmt {

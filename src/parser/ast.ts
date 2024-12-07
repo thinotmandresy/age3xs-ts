@@ -9,6 +9,7 @@ export type NodeKind =
   | "VarDef"
   | "FuncDef"
   | "Param"
+  | "ClassDef"
   | "IfStmt"
   | "SwitchStmt"
   | "CaseClause"
@@ -88,6 +89,12 @@ export interface Param extends Stmt {
   type: string;
   name: string;
   defaultValue: Expr | null;
+}
+
+export interface ClassDef extends Stmt {
+  kind: "ClassDef";
+  name: string;
+  members: VarDef[];
 }
 
 export interface IfStmt extends Stmt {
