@@ -16,6 +16,10 @@ export type NodeKind =
   | "WhileStmt"
   | "Label"
   | "GotoStmt"
+  | "Break"
+  | "Continue"
+  | "Return"
+  | "Breakpoint"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -128,6 +132,24 @@ export interface Label extends Stmt {
 export interface GotoStmt extends Stmt {
   kind: "GotoStmt";
   label: string;
+}
+
+export interface Break extends Stmt {
+  kind: "Break";
+}
+
+export interface Continue extends Stmt {
+  kind: "Continue";
+}
+
+export interface Return extends Stmt {
+  kind: "Return";
+  argument: Expr | null;
+  isLegacy: boolean;
+}
+
+export interface Breakpoint extends Stmt {
+  kind: "Breakpoint";
 }
 
 // Expressions

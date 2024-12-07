@@ -19,6 +19,10 @@ import {
   WhileStmt,
   Label,
   GotoStmt,
+  Break,
+  Continue,
+  Return,
+  Breakpoint,
   // Expressions
   Expr,
   BinaryExpr,
@@ -69,15 +73,19 @@ export class Parser {
 
   private parseStmt(): Stmt {
     switch (this.peek().type) {
-      case TokenType.INCLUDE: return this.parseInclude();
-      case TokenType.LBRACE:  return this.parseBlock();
-      case TokenType.RULE:    return this.parseRuleDef();
-      case TokenType.IF:      return this.parseIfStmt();
-      case TokenType.SWITCH:  return this.parseSwitchStmt();
-      case TokenType.FOR:     return this.parseForStmt();
-      case TokenType.WHILE:   return this.parseWhileStmt();
-      case TokenType.LABEL:   return this.parseLabel();
-      case TokenType.GOTO:    return this.parseGotoStmt();
+      case TokenType.INCLUDE:    return this.parseInclude();
+      case TokenType.LBRACE:     return this.parseBlock();
+      case TokenType.RULE:       return this.parseRuleDef();
+      case TokenType.IF:         return this.parseIfStmt();
+      case TokenType.SWITCH:     return this.parseSwitchStmt();
+      case TokenType.FOR:        return this.parseForStmt();
+      case TokenType.WHILE:      return this.parseWhileStmt();
+      case TokenType.LABEL:      return this.parseLabel();
+      case TokenType.GOTO:       return this.parseGotoStmt();
+      case TokenType.BREAK:      return this.parseBreakStmt();
+      case TokenType.CONTINUE:   return this.parseContinueStmt();
+      case TokenType.RETURN:     return this.parseReturnStmt();
+      case TokenType.BREAKPOINT: return this.parseBreakpointStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -577,6 +585,58 @@ export class Parser {
       kind: "GotoStmt",
       label: labelToken.lexeme,
       location: gotoToken.location,
+    };
+  }
+
+  private parseBreakStmt(): Break {
+    const breakToken = this.consume(TokenType.BREAK);
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "Break",
+      location: breakToken.location,
+    };
+  }
+
+  private parseContinueStmt(): Continue {
+    const continueToken = this.consume(TokenType.CONTINUE);
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "Continue",
+      location: continueToken.location,
+    };
+  }
+
+  private parseReturnStmt(): Return {
+    const returnToken = this.consume(TokenType.RETURN);
+    let argument: Expr | null = null;
+    let isLegacy = false;
+    if (this.peek().type === TokenType.SEMI) {
+      isLegacy = true;
+    } else if (this.peek().type === TokenType.LPAREN) {
+      isLegacy = true;
+      this.consume(TokenType.LPAREN);
+      if (this.peek().type !== TokenType.RPAREN) {
+        argument = this.parseExpr();
+      }
+      this.consume(TokenType.RPAREN);
+    } else {
+      argument = this.parseExpr();
+    }
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "Return",
+      argument,
+      isLegacy,
+      location: returnToken.location,
+    };
+  }
+
+  private parseBreakpointStmt(): Breakpoint {
+    const breakpointToken = this.consume(TokenType.BREAKPOINT);
+    this.consume(TokenType.SEMI);
+    return {
+      kind: "Breakpoint",
+      location: breakpointToken.location,
     };
   }
 
