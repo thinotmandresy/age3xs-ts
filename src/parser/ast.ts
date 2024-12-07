@@ -9,6 +9,7 @@ export type NodeKind =
   | "VarDef"
   | "FuncDef"
   | "Param"
+  | "IfStmt"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -75,6 +76,13 @@ export interface Param extends Stmt {
   type: string;
   name: string;
   defaultValue: Expr | null;
+}
+
+export interface IfStmt extends Stmt {
+  kind: "IfStmt";
+  condition: Expr;
+  consequent: Stmt;
+  alternate: Stmt | null;
 }
 
 // Expressions

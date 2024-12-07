@@ -11,6 +11,7 @@ import {
   VarDef,
   FuncDef,
   Param,
+  IfStmt,
   // Expressions
   Expr,
   BinaryExpr,
@@ -64,6 +65,7 @@ export class Parser {
       case TokenType.INCLUDE: return this.parseInclude();
       case TokenType.LBRACE:  return this.parseBlock();
       case TokenType.RULE:    return this.parseRuleDef();
+      case TokenType.IF:      return this.parseIfStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -72,7 +74,7 @@ export class Parser {
         return this.parseVarOrFuncDef();
       case TokenType.IDENTIFIER:
         if (this.isVarOrFuncDef()) {
-        return this.parseVarOrFuncDef();
+          return this.parseVarOrFuncDef();
         }
         break;
       default: break;
@@ -324,6 +326,26 @@ export class Parser {
 
     this.consume(TokenType.RPAREN);
     return params;
+  }
+
+  private parseIfStmt(): IfStmt {
+    const ifToken = this.consume(TokenType.IF);
+    this.consume(TokenType.LPAREN);
+    const condition = this.parseExpr();
+    this.consume(TokenType.RPAREN);
+    const consequent = this.parseStmt();
+    let alternate: Stmt | null = null;
+    if (this.peek().type === TokenType.ELSE) {
+      this.advance();
+      alternate = this.parseStmt();
+    }
+    return {
+      kind: "IfStmt",
+      condition,
+      consequent,
+      alternate,
+      location: ifToken.location,
+    };
   }
 
   private prefixBindingPower(type: TokenType): number | null {
