@@ -15,6 +15,7 @@ import {
   IfStmt,
   SwitchStmt,
   CaseClause,
+  ForStmt,
   // Expressions
   Expr,
   BinaryExpr,
@@ -70,6 +71,7 @@ export class Parser {
       case TokenType.RULE:    return this.parseRuleDef();
       case TokenType.IF:      return this.parseIfStmt();
       case TokenType.SWITCH:  return this.parseSwitchStmt();
+      case TokenType.FOR:     return this.parseForStmt();
       case TokenType.MUTABLE:
       case TokenType.EXTERN:
       case TokenType.CONST:
@@ -438,6 +440,102 @@ export class Parser {
     }
     
     return stmts;
+  }
+
+  private parseForStmt(): ForStmt {
+    const forToken = this.consume(TokenType.FOR);
+    this.consume(TokenType.LPAREN);
+
+    let init: Expr | VarDef | null = null;
+    if (this.peek().type !== TokenType.SEMI) {
+      if (this.isVarOrFuncDef()) {
+        const parsedInt = this.parseVarOrFuncDef();
+        if (parsedInt.kind === "VarDef") {
+          init = parsedInt;
+        } else {
+          Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, parsedInt.location, {
+            expected: "variable declaration",
+            found: "function declaration",
+          });
+        }
+      } else {
+        init = this.parseExpr();
+      }
+    }
+
+    // Check for legacy for loop syntax
+    if (this.peek().type === TokenType.SEMI) {
+      const tokenAfterSemi = this.peek(1);
+      const isLegacyDirection =
+        tokenAfterSemi.type === TokenType.LT ||
+        tokenAfterSemi.type === TokenType.GT ||
+        tokenAfterSemi.type === TokenType.LTE ||
+        tokenAfterSemi.type === TokenType.GTE;
+
+      if (isLegacyDirection) {
+        if (!init || init.kind === "VarDef") {
+          Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, forToken.location, {
+            expected: "assignment expression in legacy for loop",
+            found: init ? "variable declaration" : "nothing",
+          });
+        }
+
+        this.advance();
+        const directionOp = this.advance();
+        const rightExpr = this.parseExprBp(0);
+        this.consume(TokenType.RPAREN);
+
+        let leftExpr: Expr;
+        if (init && init.kind === "BinaryExpr" && (init as BinaryExpr).operator === "=") {
+          leftExpr = (init as BinaryExpr).left;
+        } else {
+          leftExpr = init as Expr;
+        }
+
+        const condition: BinaryExpr = {
+          kind: "BinaryExpr",
+          left: leftExpr,
+          operator: directionOp.lexeme,
+          right: rightExpr,
+          location: directionOp.location,
+        };
+
+        const body = this.parseStmt();
+
+        return {
+          kind: "ForStmt",
+          init,
+          condition,
+          update: null,
+          body,
+          isLegacy: true,
+          location: forToken.location,
+        };
+      }
+    }
+
+    // Standard for loop: consume semicolon after init if not VarDef
+    if (!init || init.kind !== "VarDef") {
+      this.consume(TokenType.SEMI);
+    }
+
+    const condition = this.peek().type !== TokenType.SEMI ? this.parseExprBp(0) : null;
+    this.consume(TokenType.SEMI);
+
+    const update = this.peek().type !== TokenType.RPAREN ? this.parseExprBp(0) : null;
+    this.consume(TokenType.RPAREN);
+
+    const body = this.parseStmt();
+
+    return {
+      kind: "ForStmt",
+      init,
+      condition,
+      update,
+      body,
+      isLegacy: false,
+      location: forToken.location,
+    };
   }
 
   private prefixBindingPower(type: TokenType): number | null {

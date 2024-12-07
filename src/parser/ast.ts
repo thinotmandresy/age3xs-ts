@@ -12,6 +12,7 @@ export type NodeKind =
   | "IfStmt"
   | "SwitchStmt"
   | "CaseClause"
+  | "ForStmt"
   // Expressions
   | "BinaryExpr"
   | "UnaryExpr"
@@ -99,6 +100,15 @@ export interface CaseClause extends Stmt {
   kind: "CaseClause";
   test: Expr | null;
   consequent: NonBlockStmt[] | Block | null;
+}
+
+export interface ForStmt extends Stmt {
+  kind: "ForStmt";
+  init: Expr | VarDef | null;
+  condition: Expr | null;
+  update: Expr | null;
+  body: Stmt;
+  isLegacy: boolean;
 }
 
 // Expressions
