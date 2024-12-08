@@ -39,6 +39,7 @@ import {
   StringLiteral,
   ExprStmt,
 } from "./ast.ts";
+import { Visitor } from "@/analyzer/visitor.ts";
 import { Token, TokenType, tokenTypeToString } from "@/lexer/token.ts";
 import { Lexer } from "@/lexer/lexer.ts";
 
@@ -58,6 +59,9 @@ export class Parser {
       kind: "Program",
       stmts: [],
       location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitProgram(this);
+      },
     };
 
     while (!this.isAtEnd()) {
@@ -109,6 +113,9 @@ export class Parser {
       kind: "ExprStmt",
       expr,
       location: expr.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitExprStmt(this);
+      },
     } as ExprStmt;
   }
 
@@ -121,6 +128,9 @@ export class Parser {
       kind: "Include",
       path: pathToken.lexeme,
       location: includeToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitInclude(this);
+      },
     };
   }
 
@@ -184,6 +194,9 @@ export class Parser {
       kind: "Block",
       stmts,
       location: openBraceToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitBlock(this);
+      },
     };
   }
 
@@ -236,6 +249,9 @@ export class Parser {
       attributes,
       body,
       location: ruleToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitRuleDef(this);
+      },
     };
   }
 
@@ -273,6 +289,9 @@ export class Parser {
         params,
         body,
         location,
+        accept<T>(visitor: Visitor<T>): T {
+          return visitor.visitFuncDef(this);
+        },
       };
     } else {
       // Variable definition
@@ -289,6 +308,9 @@ export class Parser {
         name: nameToken.lexeme,
         initializer,
         location,
+        accept<T>(visitor: Visitor<T>): T {
+          return visitor.visitVarDef(this);
+        },
       };
     }
   }
@@ -354,6 +376,9 @@ export class Parser {
           name: paramNameToken.lexeme,
           defaultValue,
           location: paramNameToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitParam(this);
+          },
         });
       } while (this.peek().type === TokenType.COMMA);
     }
@@ -394,6 +419,9 @@ export class Parser {
       name: nameToken.lexeme,
       members,
       location: classToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitClassDef(this);
+      },
     };
   }
 
@@ -414,6 +442,9 @@ export class Parser {
       consequent,
       alternate,
       location: ifToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitIfStmt(this);
+      },
     };
   }
 
@@ -446,6 +477,9 @@ export class Parser {
       discriminant,
       cases,
       location: switchToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitSwitchStmt(this);
+      },
     };
   }
 
@@ -460,6 +494,9 @@ export class Parser {
       test,
       consequent,
       location: caseToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitCaseClause(this);
+      },
     };
   }
 
@@ -473,6 +510,9 @@ export class Parser {
       test: null,
       consequent,
       location: defaultToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitCaseClause(this);
+      },
     };
   }
 
@@ -531,29 +571,32 @@ export class Parser {
             found: init ? "variable declaration" : "nothing",
           });
         }
-
+        
         this.advance();
         const directionOp = this.advance();
         const rightExpr = this.parseExprBp(0);
         this.consume(TokenType.RPAREN);
-
+        
         let leftExpr: Expr;
         if (init && init.kind === "BinaryExpr" && (init as BinaryExpr).operator === "=") {
           leftExpr = (init as BinaryExpr).left;
         } else {
           leftExpr = init as Expr;
         }
-
+        
         const condition: BinaryExpr = {
           kind: "BinaryExpr",
           left: leftExpr,
           operator: directionOp.lexeme,
           right: rightExpr,
           location: directionOp.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitBinaryExpr(this);
+          },
         };
-
+        
         const body = this.parseStmt();
-
+        
         return {
           kind: "ForStmt",
           init,
@@ -562,6 +605,9 @@ export class Parser {
           body,
           isLegacy: true,
           location: forToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitForStmt(this);
+          },
         };
       }
     }
@@ -587,6 +633,9 @@ export class Parser {
       body,
       isLegacy: false,
       location: forToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitForStmt(this);
+      },
     };
   }
 
@@ -601,6 +650,9 @@ export class Parser {
       condition,
       body,
       location: whileToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitWhileStmt(this);
+      },
     };
   }
 
@@ -612,6 +664,9 @@ export class Parser {
       kind: "Label",
       name: nameToken.lexeme,
       location: labelToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitLabel(this);
+      },
     };
   }
 
@@ -623,6 +678,9 @@ export class Parser {
       kind: "GotoStmt",
       label: labelToken.lexeme,
       location: gotoToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitGotoStmt(this);
+      },
     };
   }
 
@@ -632,6 +690,9 @@ export class Parser {
     return {
       kind: "Break",
       location: breakToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitBreak(this);
+      },
     };
   }
 
@@ -641,6 +702,9 @@ export class Parser {
     return {
       kind: "Continue",
       location: continueToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitContinue(this);
+      },
     };
   }
 
@@ -666,6 +730,9 @@ export class Parser {
       argument,
       isLegacy,
       location: returnToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitReturn(this);
+      },
     };
   }
 
@@ -675,6 +742,9 @@ export class Parser {
     return {
       kind: "Breakpoint",
       location: breakpointToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitBreakpoint(this);
+      },
     };
   }
 
@@ -809,6 +879,9 @@ export class Parser {
             operand: lhs,
             prefix: false,
             location: token.location,
+            accept<T>(visitor: Visitor<T>): T {
+              return visitor.visitUnaryExpr(this);
+            },
           } as UnaryExpr;
         }
         continue;
@@ -833,6 +906,9 @@ export class Parser {
             consequent,
             alternate,
             location: token.location,
+            accept<T>(visitor: Visitor<T>): T {
+              return visitor.visitTernaryExpr(this);
+            },
           } as TernaryExpr;
         } else if (token.type === TokenType.LPAREN) {
           const args: Expr[] = [];
@@ -850,6 +926,9 @@ export class Parser {
             callee: lhs,
             args,
             location: token.location,
+            accept<T>(visitor: Visitor<T>): T {
+              return visitor.visitCallExpr(this);
+            },
           } as CallExpr;
         } else if (token.type === TokenType.DOT) {
           const property = this.consume(TokenType.IDENTIFIER);
@@ -860,8 +939,14 @@ export class Parser {
               kind: "Identifier",
               name: property.lexeme,
               location: property.location,
+              accept<T>(visitor: Visitor<T>): T {
+                return visitor.visitIdentifier(this);
+              },
             } as Identifier,
             location: token.location,
+            accept<T>(visitor: Visitor<T>): T {
+              return visitor.visitMemberExpr(this);
+            },
           } as MemberExpr;
         } else {
           const rhs = this.parseExprBp(rBp);
@@ -871,6 +956,9 @@ export class Parser {
             operator: token.lexeme,
             right: rhs,
             location: token.location,
+            accept<T>(visitor: Visitor<T>): T {
+              return visitor.visitBinaryExpr(this);
+            },
           } as BinaryExpr;
         }
         continue;
@@ -896,6 +984,9 @@ export class Parser {
         operand,
         prefix: true,
         location: operator.location,
+        accept<T>(visitor: Visitor<T>): T {
+          return visitor.visitUnaryExpr(this);
+        },
       } as UnaryExpr;
     }
 
@@ -912,6 +1003,9 @@ export class Parser {
           kind: "Identifier",
           name: idToken.lexeme,
           location: idToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitIdentifier(this);
+          },
         } as Identifier;
       }
 
@@ -921,6 +1015,9 @@ export class Parser {
           kind: "IntLiteral",
           value: parseInt(intToken.lexeme, 10),
           location: intToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitIntLiteral(this);
+          },
         } as IntLiteral;
       }
 
@@ -930,6 +1027,9 @@ export class Parser {
           kind: "FloatLiteral",
           value: parseFloat(floatToken.lexeme),
           location: floatToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitFloatLiteral(this);
+          },
         } as FloatLiteral;
       }
 
@@ -939,6 +1039,9 @@ export class Parser {
           kind: "StringLiteral",
           value: stringToken.lexeme,
           location: stringToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitStringLiteral(this);
+          },
         } as StringLiteral;
       }
 
@@ -948,6 +1051,9 @@ export class Parser {
           kind: "BoolLiteral",
           value: boolToken.lexeme === "true",
           location: boolToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitBoolLiteral(this);
+          },
         } as BoolLiteral;
       }
 
@@ -971,6 +1077,9 @@ export class Parser {
         return {
           kind: "Error",
           location: token.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitError(this);
+          },
         } as ErrorNode;
       }
     }
@@ -990,6 +1099,9 @@ export class Parser {
           kind: "Identifier",
           name: idToken.lexeme,
           location: idToken.location,
+          accept<T>(visitor: Visitor<T>): T {
+            return visitor.visitIdentifier(this);
+          },
         } as Identifier);
       } while (this.peek().type === TokenType.COMMA);
     }
@@ -1009,6 +1121,9 @@ export class Parser {
       returnType,
       body,
       location: lsquareToken.location,
+      accept<T>(visitor: Visitor<T>): T {
+        return visitor.visitLambdaExpr(this);
+      },
     } as LambdaExpr;
   }
 

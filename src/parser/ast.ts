@@ -1,4 +1,5 @@
 import { SourceLocation } from "@/lexer/token.ts";
+import { Visitor } from "@/analyzer/visitor.ts";
 
 export type NodeKind =
   | "Error"
@@ -38,6 +39,7 @@ export type NodeKind =
 export interface Stmt {
   kind: NodeKind;
   location: SourceLocation;
+  accept<T>(visitor: Visitor<T>): T;
 }
 
 export interface ErrorNode extends Stmt {
