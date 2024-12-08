@@ -27,6 +27,7 @@ export type NodeKind =
   | "TernaryExpr"
   | "CallExpr"
   | "MemberExpr"
+  | "LambdaExpr"
   | "Identifier"
   | "BoolLiteral"
   | "IntLiteral"
@@ -194,6 +195,14 @@ export interface MemberExpr extends Expr {
   kind: "MemberExpr";
   object: Expr;
   property: Expr;
+}
+
+export interface LambdaExpr extends Expr {
+  kind: "LambdaExpr";
+  captureList: Identifier[];
+  params: Param[];
+  returnType: string;
+  body: Block;
 }
 
 export interface Identifier extends Expr {

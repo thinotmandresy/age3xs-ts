@@ -31,6 +31,7 @@ import {
   TernaryExpr,
   CallExpr,
   MemberExpr,
+  LambdaExpr,
   Identifier,
   BoolLiteral,
   IntLiteral,
@@ -957,6 +958,10 @@ export class Parser {
         return expr;
       }
 
+      case TokenType.LSQUARE: {
+        return this.parseLambdaExpr();
+      }
+
       default: {
         Diagnostics.report(ErrorCode.SYN_TOKEN_MISMATCH, token.location, {
           expected: "expression",
@@ -969,6 +974,42 @@ export class Parser {
         } as ErrorNode;
       }
     }
+  }
+
+  private parseLambdaExpr(): LambdaExpr {
+    const lsquareToken = this.consume(TokenType.LSQUARE);
+    
+    const captureList: Identifier[] = [];
+    if (this.peek().type !== TokenType.RSQUARE) {
+      do {
+        if (this.peek().type === TokenType.COMMA) {
+          this.advance();
+        }
+        const idToken = this.consume(TokenType.IDENTIFIER);
+        captureList.push({
+          kind: "Identifier",
+          name: idToken.lexeme,
+          location: idToken.location,
+        } as Identifier);
+      } while (this.peek().type === TokenType.COMMA);
+    }
+    this.consume(TokenType.RSQUARE);
+
+    const params = this.parseParamList();
+
+    this.consume(TokenType.ARROW);
+    const returnType = this.parseTypeSpecifier();
+
+    const body = this.parseBlock();
+
+    return {
+      kind: "LambdaExpr",
+      captureList,
+      params,
+      returnType,
+      body,
+      location: lsquareToken.location,
+    } as LambdaExpr;
   }
 
   private isAtEnd(): boolean {
