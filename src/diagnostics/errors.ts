@@ -28,6 +28,8 @@ export enum ErrorCode {
   SEM_UNDEFINED_LABEL = "E40004",
   SEM_GOTO_AT_TOP_LEVEL = "E40005",
   SEM_LABEL_AT_TOP_LEVEL = "E40006",
+  SEM_TOO_MANY_ARGUMENTS = "E40007",
+  SEM_RULE_NOT_CALLABLE = "E40008",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -108,6 +110,16 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.SEM_LABEL_AT_TOP_LEVEL]: {
     severity: "error",
     message: "Label '{name}' is not allowed at top level.",
+    params: ["name"],
+  },
+  [ErrorCode.SEM_TOO_MANY_ARGUMENTS]: {
+    severity: "error",
+    message: "Function '{name}' expects at most {expected} argument(s), but {received} were provided.",
+    params: ["name", "expected", "received"],
+  },
+  [ErrorCode.SEM_RULE_NOT_CALLABLE]: {
+    severity: "error",
+    message: "Rule '{name}' cannot be called with arguments.",
     params: ["name"],
   },
 };

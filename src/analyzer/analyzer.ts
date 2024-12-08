@@ -1,5 +1,6 @@
 import { ScopeBinder } from "./visitors/scope-binder.ts";
 import { GotoChecker } from "./visitors/goto-checker.ts";
+import { CallChecker } from "./visitors/call-checker.ts";
 import type { Program } from "@/parser/ast.ts";
 
 export class Analyzer {
@@ -9,5 +10,8 @@ export class Analyzer {
 
     const gotoChecker = new GotoChecker();
     gotoChecker.visit(ast);
+
+    const callChecker = new CallChecker();
+    callChecker.visit(ast);
   }
 }
