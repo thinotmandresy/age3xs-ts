@@ -33,7 +33,7 @@ import type {
   VarDef,
   WhileStmt,
 } from "@/parser/ast.ts";
-import type { Visitor } from "../analyzer/visitor.ts";
+import type { Visitor } from "./visitor.ts";
 
 export abstract class BaseVisitor<T> implements Visitor<T> {
   abstract visitError(node: ErrorNode): T;

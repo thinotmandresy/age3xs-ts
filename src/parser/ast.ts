@@ -1,5 +1,6 @@
 import { SourceLocation } from "@/lexer/token.ts";
-import { Visitor } from "@/analyzer/visitor.ts";
+import { Visitor } from "@/analyzer/visitors/visitor.ts";
+import type { SymbolTable } from "@/analyzer/symbol.ts";
 
 export type NodeKind =
   | "Error"
@@ -49,6 +50,7 @@ export interface ErrorNode extends Stmt {
 export interface Program extends Stmt {
   kind: "Program";
   stmts: Stmt[];
+  scope?: SymbolTable;
 }
 
 export interface Include extends Stmt {
@@ -68,6 +70,7 @@ export interface RuleDef extends Stmt {
   name: string;
   attributes: Record<string, string | number | null>;
   body: Block;
+  scope?: SymbolTable;
 }
 
 export interface VarDef extends Stmt {
@@ -85,6 +88,7 @@ export interface FuncDef extends Stmt {
   name: string;
   params: Param[];
   body: Block;
+  scope?: SymbolTable;
 }
 
 export interface Param extends Stmt {

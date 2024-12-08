@@ -3,6 +3,7 @@ import { Configs } from "@/configs/configs.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { Lexer } from "@/lexer/lexer.ts";
 import { Parser } from "@/parser/parser.ts";
+import { Analyzer } from "@/analyzer/analyzer.ts";
 import * as path from "@std/path";
 
 const args = Deno.args;
@@ -20,7 +21,10 @@ const tokens = lexer.tokenize();
 
 const rootDir = path.dirname(cliArgs.scriptPath);
 const parser = new Parser(tokens, rootDir);
-const _ast = parser.parse();
+const ast = parser.parse();
+
+const analyzer = new Analyzer();
+analyzer.analyze(ast);
 
 const errors = Diagnostics.getErrors();
 const warnings = Diagnostics.getWarnings();

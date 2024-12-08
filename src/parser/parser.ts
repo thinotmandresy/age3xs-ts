@@ -39,7 +39,7 @@ import {
   StringLiteral,
   ExprStmt,
 } from "./ast.ts";
-import { Visitor } from "@/analyzer/visitor.ts";
+import { Visitor } from "@/analyzer/visitors/visitor.ts";
 import { Token, TokenType, tokenTypeToString } from "@/lexer/token.ts";
 import { Lexer } from "@/lexer/lexer.ts";
 

@@ -21,6 +21,13 @@ export enum ErrorCode {
 
   INCLUDE_CIRCULAR = "E30001",
   INCLUDE_DUPLICATE = "E30002",
+
+  SEM_DUPLICATE_SYMBOL = "E40001",
+  SEM_UNDEFINED_SYMBOL = "E40002",
+  SEM_NOT_A_LABEL = "E40003",
+  SEM_UNDEFINED_LABEL = "E40004",
+  SEM_GOTO_AT_TOP_LEVEL = "E40005",
+  SEM_LABEL_AT_TOP_LEVEL = "E40006",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -71,6 +78,37 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Duplicate include detected: {file}.",
     params: ["file"],
+  },
+
+  [ErrorCode.SEM_DUPLICATE_SYMBOL]: {
+    severity: "error",
+    message: "Symbol '{name}' is already defined at {existingFile}:{existingLine}:{existingColumn}.",
+    params: ["name", "existingFile", "existingLine", "existingColumn"],
+  },
+  [ErrorCode.SEM_UNDEFINED_SYMBOL]: {
+    severity: "error",
+    message: "Undefined symbol '{name}'.",
+    params: ["name"],
+  },
+  [ErrorCode.SEM_NOT_A_LABEL]: {
+    severity: "error",
+    message: "'{name}' is not a label (it is a {kind}).",
+    params: ["name", "kind"],
+  },
+  [ErrorCode.SEM_UNDEFINED_LABEL]: {
+    severity: "error",
+    message: "Undefined label '{label}'.",
+    params: ["label"],
+  },
+  [ErrorCode.SEM_GOTO_AT_TOP_LEVEL]: {
+    severity: "error",
+    message: "goto statement to '{label}' is not allowed at top level.",
+    params: ["label"],
+  },
+  [ErrorCode.SEM_LABEL_AT_TOP_LEVEL]: {
+    severity: "error",
+    message: "Label '{name}' is not allowed at top level.",
+    params: ["name"],
   },
 };
 
