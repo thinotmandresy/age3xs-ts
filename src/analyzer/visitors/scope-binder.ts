@@ -52,7 +52,7 @@ export class ScopeBinder extends BaseVisitor<void> {
 
   override visitProgram(node: Program): void {
     node.scope = this.currentScope;
-    
+
     for (const stmt of node.stmts) {
       this.visit(stmt);
     }

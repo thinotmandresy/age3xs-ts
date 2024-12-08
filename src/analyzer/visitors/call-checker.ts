@@ -187,13 +187,13 @@ export class CallChecker extends BaseVisitor<void> {
     if (node.callee.kind === "Identifier") {
       const callee = node.callee as Identifier;
       const symbol = this.currentScope?.lookup(callee.name);
-      
+
       if (symbol) {
         if (symbol.kind === "function") {
           const funcSymbol = symbol as FunctionSymbol;
           const paramCount = funcSymbol.parameters.length;
           const argCount = node.args.length;
-          
+
           if (argCount > paramCount) {
             Diagnostics.report(ErrorCode.SEM_TOO_MANY_ARGUMENTS, node.location, {
               name: symbol.name,

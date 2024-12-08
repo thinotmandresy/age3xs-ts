@@ -412,7 +412,7 @@ export class Parser {
         this.advance();
       }
     }
-  
+
     this.consume(TokenType.RBRACE);
     return {
       kind: "ClassDef",
@@ -454,9 +454,9 @@ export class Parser {
     const discriminant = this.parseExpr();
     this.consume(TokenType.RPAREN);
     this.consume(TokenType.LBRACE);
-    
+
     const cases: CaseClause[] = [];
-    
+
     while (!this.isAtEnd() && this.peek().type !== TokenType.RBRACE) {
       if (this.peek().type === TokenType.CASE) {
         cases.push(this.parseCaseClause());
@@ -470,7 +470,7 @@ export class Parser {
         this.advance();
       }
     }
-    
+
     this.consume(TokenType.RBRACE);
     return {
       kind: "SwitchStmt",
@@ -488,7 +488,7 @@ export class Parser {
     const test = this.parseExpr();
     this.consume(TokenType.COLON);
     const consequent = this.parseCaseConsequent();
-    
+
     return {
       kind: "CaseClause",
       test,
@@ -504,7 +504,7 @@ export class Parser {
     const defaultToken = this.consume(TokenType.DEFAULT);
     this.consume(TokenType.COLON);
     const consequent = this.parseCaseConsequent();
-    
+
     return {
       kind: "CaseClause",
       test: null,
@@ -520,7 +520,7 @@ export class Parser {
     if (this.peek().type === TokenType.LBRACE) {
       return this.parseBlock();
     }
-    
+
     const stmts: NonBlockStmt[] = [];
     while (
       !this.isAtEnd() &&
@@ -530,7 +530,7 @@ export class Parser {
     ) {
       stmts.push(this.parseNonBlockStmt());
     }
-    
+
     return stmts;
   }
 
@@ -571,19 +571,19 @@ export class Parser {
             found: init ? "variable declaration" : "nothing",
           });
         }
-        
+
         this.advance();
         const directionOp = this.advance();
         const rightExpr = this.parseExprBp(0);
         this.consume(TokenType.RPAREN);
-        
+
         let leftExpr: Expr;
         if (init && init.kind === "BinaryExpr" && (init as BinaryExpr).operator === "=") {
           leftExpr = (init as BinaryExpr).left;
         } else {
           leftExpr = init as Expr;
         }
-        
+
         const condition: BinaryExpr = {
           kind: "BinaryExpr",
           left: leftExpr,
@@ -594,9 +594,9 @@ export class Parser {
             return visitor.visitBinaryExpr(this);
           },
         };
-        
+
         const body = this.parseStmt();
-        
+
         return {
           kind: "ForStmt",
           init,
@@ -787,54 +787,54 @@ export class Parser {
       case TokenType.LSHIFT_ASSIGN:
       case TokenType.RSHIFT_ASSIGN:
         return [2, 1];
-      
+
       case TokenType.QUESTION:
         return [4, 3];
-      
+
       case TokenType.OR:
         return [5, 6];
-      
+
       case TokenType.AND:
         return [7, 8];
-      
+
       case TokenType.BIT_OR:
         return [9, 10];
-      
+
       case TokenType.BIT_XOR:
         return [11, 12];
-      
+
       case TokenType.BIT_AND:
         return [13, 14];
-      
+
       case TokenType.EQ:
       case TokenType.NEQ:
         return [15, 16];
-      
+
       case TokenType.LT:
       case TokenType.LTE:
       case TokenType.GT:
       case TokenType.GTE:
         return [17, 18];
-      
+
       case TokenType.LSHIFT:
       case TokenType.RSHIFT:
         return [19, 20];
-      
+
       case TokenType.PLUS:
       case TokenType.MINUS:
         return [21, 22];
-      
+
       case TokenType.STAR:
       case TokenType.SLASH:
       case TokenType.PERCENT:
         return [23, 24];
-      
+
       case TokenType.DOT:
         return [27, 28];
-      
+
       case TokenType.LPAREN:
         return [27, 28];
-      
+
       default:
         return null;
     }
@@ -850,7 +850,7 @@ export class Parser {
     // Main Pratt parsing loop
     while (true) {
       const token = this.peek();
-      
+
       if (token.type === TokenType.EOF || token.type === TokenType.SEMI) {
         break;
       }
@@ -1087,7 +1087,7 @@ export class Parser {
 
   private parseLambdaExpr(): LambdaExpr {
     const lsquareToken = this.consume(TokenType.LSQUARE);
-    
+
     const captureList: Identifier[] = [];
     if (this.peek().type !== TokenType.RSQUARE) {
       do {
