@@ -395,14 +395,105 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitBinaryExpr(node: BinaryExpr): DataType | null {
+    const op = node.operator;
+
+    // Handle assignment operators
+    const assignmentOps = ["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="];
+    if (assignmentOps.includes(op)) {
+      // Validate left-hand side is assignable
+      if (node.left.kind !== "Identifier" && node.left.kind !== "MemberExpr") {
+        Diagnostics.report(ErrorCode.SEM_INVALID_ASSIGNMENT_TARGET, node.left.location, {});
+        return null;
+      }
+
+      const leftType = this.visit(node.left);
+      const rightType = this.visit(node.right);
+
+      if (!leftType || !rightType) {
+        return null;
+      }
+
+      if (op === "=") {
+        // Basic assignment: check type compatibility
+        if (!typesAreCompatible(rightType, leftType)) {
+          Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH, node.right.location, {
+            source: dataTypeToString(rightType),
+            target: dataTypeToString(leftType),
+          });
+        }
+        return leftType;
+      } else {
+        // Compound assignment: validate the operation itself
+        const intType = lexemeToDataType("int");
+        const floatType = lexemeToDataType("float");
+        const stringType = lexemeToDataType("string");
+
+        if (op === "+=") {
+          // += works for numbers and strings
+          if (leftType.kind === "primitive" && rightType.kind === "primitive") {
+            if (typesAreEqual(leftType, stringType) || typesAreEqual(rightType, stringType)) {
+              if (!typesAreEqual(leftType, stringType)) {
+                Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH, node.right.location, {
+                  source: dataTypeToString(rightType),
+                  target: dataTypeToString(leftType),
+                });
+              }
+              return leftType;
+            }
+            
+            if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
+                (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+              // Result type is float if either operand is float
+              const resultType = (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) 
+                ? floatType 
+                : intType;
+              
+              // Check if result can be assigned back to left
+              if (!typesAreCompatible(resultType, leftType)) {
+                Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH, node.right.location, {
+                  source: dataTypeToString(resultType),
+                  target: dataTypeToString(leftType),
+                });
+              }
+              return leftType;
+            }
+          }
+        } else if (["-=", "*=", "/=", "%="].includes(op)) {
+          // Arithmetic compound assignments work only for numbers
+          if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
+              (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+            // Result type is float if either operand is float
+            const resultType = (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) 
+              ? floatType 
+              : intType;
+            
+            // Check if result can be assigned back to left
+            if (!typesAreCompatible(resultType, leftType)) {
+              Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH, node.right.location, {
+                source: dataTypeToString(resultType),
+                target: dataTypeToString(leftType),
+              });
+            }
+            return leftType;
+          }
+        }
+
+        // If we get here, the compound assignment is invalid
+        Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS, node.location, {
+          operator: op,
+          left: dataTypeToString(leftType),
+          right: dataTypeToString(rightType),
+        });
+        return null;
+      }
+    }
+
     const leftType = this.visit(node.left);
     const rightType = this.visit(node.right);
 
     if (!leftType || !rightType) {
       return null;
     }
-
-    const op = node.operator;
 
     const intType = lexemeToDataType("int");
     const floatType = lexemeToDataType("float");

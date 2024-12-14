@@ -39,6 +39,8 @@ export enum ErrorCode {
   SEM_RETURN_TYPE_MISMATCH = "E40015",
   SEM_MEMBER_ACCESS_ON_PRIMITIVE = "E40016",
   SEM_UNDEFINED_MEMBER = "E40017",
+  SEM_ASSIGNMENT_TYPE_MISMATCH = "E40018",
+  SEM_INVALID_ASSIGNMENT_TARGET = "E40019",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -175,6 +177,16 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Type '{type}' has no member named '{member}'.",
     params: ["type", "member"],
+  },
+  [ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH]: {
+    severity: "error",
+    message: "Cannot assign value of type '{source}' to target of type '{target}'.",
+    params: ["source", "target"],
+  },
+  [ErrorCode.SEM_INVALID_ASSIGNMENT_TARGET]: {
+    severity: "error",
+    message: "Invalid assignment target. Left-hand side must be a variable or member expression.",
+    params: [],
   },
 };
 
