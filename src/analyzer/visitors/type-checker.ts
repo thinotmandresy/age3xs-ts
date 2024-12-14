@@ -49,6 +49,7 @@ import type {
 
 export class TypeChecker extends BaseVisitor<DataType | null> {
   private currentScope: SymbolTable | null = null;
+  private currentFunctionReturnType: DataType | null = null;
 
   constructor() {
     super();
@@ -99,7 +100,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
 
   override visitFuncDef(node: FuncDef): DataType | null {
     const prevScope = this.currentScope;
+    const prevReturnType = this.currentFunctionReturnType;
+    
     this.currentScope = node.scope ?? null;
+    this.currentFunctionReturnType = lexemeToDataType(node.returnType);
 
     for (const param of node.params) {
       this.visit(param);
@@ -107,6 +111,7 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     this.visit(node.body);
 
     this.currentScope = prevScope;
+    this.currentFunctionReturnType = prevReturnType;
     return null;
   }
 
@@ -237,7 +242,24 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
 
   override visitReturn(node: Return): DataType | null {
     if (node.argument) {
-      this.visit(node.argument);
+      const returnedType = this.visit(node.argument);
+      
+      if (this.currentFunctionReturnType && returnedType) {
+        if (!typesAreCompatible(returnedType, this.currentFunctionReturnType)) {
+          Diagnostics.report(ErrorCode.SEM_RETURN_TYPE_MISMATCH, node.argument.location, {
+            expected: dataTypeToString(this.currentFunctionReturnType),
+            actual: dataTypeToString(returnedType),
+          });
+        }
+      }
+    } else {
+      const voidType = lexemeToDataType("void");
+      if (this.currentFunctionReturnType && !typesAreEqual(this.currentFunctionReturnType, voidType)) {
+        Diagnostics.report(ErrorCode.SEM_RETURN_TYPE_MISMATCH, node.location, {
+          expected: dataTypeToString(this.currentFunctionReturnType),
+          actual: "void",
+        });
+      }
     }
     return null;
   }

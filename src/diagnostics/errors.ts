@@ -36,6 +36,7 @@ export enum ErrorCode {
   SEM_CONDITION_NOT_BOOL = "E40012",
   SEM_INCOMPATIBLE_BINARY_OPERANDS = "E40013",
   SEM_INCOMPATIBLE_UNARY_OPERAND = "E40014",
+  SEM_RETURN_TYPE_MISMATCH = "E40015",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -157,6 +158,11 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Unary operator '{operator}' cannot be applied to type '{operand}'.",
     params: ["operator", "operand"],
+  },
+  [ErrorCode.SEM_RETURN_TYPE_MISMATCH]: {
+    severity: "error",
+    message: "Function with return type '{expected}' cannot return value of type '{actual}'.",
+    params: ["expected", "actual"],
   },
 };
 
