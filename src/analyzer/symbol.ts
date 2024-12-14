@@ -1,6 +1,8 @@
 import { SourceLocation } from "@/lexer/token.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
+import { Modifier } from "@/parser/ast.ts";
+import type { DataType } from "@/analyzer/types.ts";
 
 export type SymbolKind = "variable" | "function" | "class" | "rule" | "rule-group" | "label" | "param";
 
@@ -12,20 +14,20 @@ export interface SymbolEntry {
 
 export interface VariableSymbol extends SymbolEntry {
   kind: "variable";
-  modifiers: string[];
-  type: string;
+  modifiers: Modifier[];
+  type: DataType;
 }
 
 export interface FunctionSymbol extends SymbolEntry {
   kind: "function";
-  modifiers: string[];
-  returnType: string;
+  modifiers: Modifier[];
+  returnType: DataType;
   parameters: ParamSymbol[];
 }
 
 export interface ParamSymbol extends SymbolEntry {
   kind: "param";
-  type: string;
+  type: DataType;
 }
 
 export interface ClassSymbol extends SymbolEntry {

@@ -1,0 +1,487 @@
+import { BaseVisitor } from "./base_visitor.ts";
+import {
+  SymbolTable,
+  FunctionSymbol,
+  VariableSymbol,
+  ParamSymbol,
+} from "@/analyzer/symbol.ts";
+import {
+  DataType,
+  lexemeToDataType,
+  typesAreEqual,
+  typesAreCompatible,
+  dataTypeToString,
+} from "@/analyzer/types.ts";
+import { Diagnostics } from "@/diagnostics/diagnostics.ts";
+import { ErrorCode } from "@/diagnostics/errors.ts";
+import type {
+  BinaryExpr,
+  Block,
+  BoolLiteral,
+  Break,
+  Breakpoint,
+  CallExpr,
+  CaseClause,
+  ClassDef,
+  Continue,
+  ErrorNode,
+  FloatLiteral,
+  ForStmt,
+  FuncDef,
+  GotoStmt,
+  Identifier,
+  IfStmt,
+  Include,
+  IntLiteral,
+  Label,
+  LambdaExpr,
+  Param,
+  Program,
+  Return,
+  RuleDef,
+  StringLiteral,
+  SwitchStmt,
+  TernaryExpr,
+  UnaryExpr,
+  VarDef,
+  WhileStmt,
+} from "@/parser/ast.ts";
+
+export class TypeChecker extends BaseVisitor<DataType | null> {
+  private currentScope: SymbolTable | null = null;
+
+  constructor() {
+    super();
+  }
+
+  protected defaultResult(): DataType | null {
+    return null;
+  }
+
+  override visitError(_node: ErrorNode): DataType | null {
+    return null;
+  }
+
+  override visitProgram(node: Program): DataType | null {
+    this.currentScope = node.scope ?? null;
+    for (const stmt of node.stmts) {
+      this.visit(stmt);
+    }
+    return null;
+  }
+
+  override visitInclude(_node: Include): DataType | null {
+    return null;
+  }
+
+  override visitBlock(node: Block): DataType | null {
+    for (const stmt of node.stmts) {
+      this.visit(stmt);
+    }
+    return null;
+  }
+
+  override visitVarDef(node: VarDef): DataType | null {
+    if (node.initializer) {
+      const initType = this.visit(node.initializer);
+      const declaredType = lexemeToDataType(node.type);
+      
+      if (initType && !typesAreCompatible(initType, declaredType)) {
+        Diagnostics.report(ErrorCode.SEM_INITIALIZER_TYPE_MISMATCH, node.initializer.location, {
+          name: node.name,
+          expected: dataTypeToString(declaredType),
+          actual: dataTypeToString(initType),
+        });
+      }
+    }
+    return null;
+  }
+
+  override visitFuncDef(node: FuncDef): DataType | null {
+    const prevScope = this.currentScope;
+    this.currentScope = node.scope ?? null;
+
+    for (const param of node.params) {
+      this.visit(param);
+    }
+    this.visit(node.body);
+
+    this.currentScope = prevScope;
+    return null;
+  }
+
+  override visitParam(node: Param): DataType | null {
+    if (node.defaultValue) {
+      const defaultType = this.visit(node.defaultValue);
+      const paramType = lexemeToDataType(node.type);
+      
+      if (defaultType && !typesAreCompatible(defaultType, paramType)) {
+        Diagnostics.report(ErrorCode.SEM_DEFAULT_VALUE_TYPE_MISMATCH, node.defaultValue.location, {
+          name: node.name,
+          expected: dataTypeToString(paramType),
+          actual: dataTypeToString(defaultType),
+        });
+      }
+    }
+    return null;
+  }
+
+  override visitClassDef(node: ClassDef): DataType | null {
+    for (const member of node.members) {
+      this.visit(member);
+    }
+    return null;
+  }
+
+  override visitIfStmt(node: IfStmt): DataType | null {
+    const condType = this.visit(node.condition);
+    const boolType = lexemeToDataType("bool");
+    
+    if (condType && !typesAreEqual(condType, boolType)) {
+      Diagnostics.report(ErrorCode.SEM_CONDITION_NOT_BOOL, node.condition.location, {
+        actual: dataTypeToString(condType),
+      });
+    }
+    
+    this.visit(node.consequent);
+    if (node.alternate) {
+      this.visit(node.alternate);
+    }
+    return null;
+  }
+
+  override visitSwitchStmt(node: SwitchStmt): DataType | null {
+    this.visit(node.discriminant);
+    for (const caseClause of node.cases) {
+      this.visit(caseClause);
+    }
+    return null;
+  }
+
+  override visitCaseClause(node: CaseClause): DataType | null {
+    if (node.test) {
+      this.visit(node.test);
+    }
+    if (node.consequent) {
+      if (node.consequent instanceof Array) {
+        for (const stmt of node.consequent) {
+          this.visit(stmt);
+        }
+      } else {
+        this.visit(node.consequent);
+      }
+    }
+    return null;
+  }
+
+  override visitForStmt(node: ForStmt): DataType | null {
+    if (node.init) {
+      this.visit(node.init);
+    }
+    if (node.condition) {
+      const condType = this.visit(node.condition);
+      const boolType = lexemeToDataType("bool");
+      
+      if (condType && !typesAreEqual(condType, boolType)) {
+        Diagnostics.report(ErrorCode.SEM_CONDITION_NOT_BOOL, node.condition.location, {
+          actual: dataTypeToString(condType),
+        });
+      }
+    }
+    if (node.update) {
+      this.visit(node.update);
+    }
+    this.visit(node.body);
+    return null;
+  }
+
+  override visitWhileStmt(node: WhileStmt): DataType | null {
+    const condType = this.visit(node.condition);
+    const boolType = lexemeToDataType("bool");
+    
+    if (condType && !typesAreEqual(condType, boolType)) {
+      Diagnostics.report(ErrorCode.SEM_CONDITION_NOT_BOOL, node.condition.location, {
+        actual: dataTypeToString(condType),
+      });
+    }
+    
+    this.visit(node.body);
+    return null;
+  }
+
+  override visitRuleDef(node: RuleDef): DataType | null {
+    const prevScope = this.currentScope;
+    this.currentScope = node.scope ?? null;
+
+    this.visit(node.body);
+
+    this.currentScope = prevScope;
+    return null;
+  }
+
+  override visitLabel(_node: Label): DataType | null {
+    return null;
+  }
+
+  override visitGotoStmt(_node: GotoStmt): DataType | null {
+    return null;
+  }
+
+  override visitBreak(_node: Break): DataType | null {
+    return null;
+  }
+
+  override visitContinue(_node: Continue): DataType | null {
+    return null;
+  }
+
+  override visitReturn(node: Return): DataType | null {
+    if (node.argument) {
+      this.visit(node.argument);
+    }
+    return null;
+  }
+
+  override visitBreakpoint(_node: Breakpoint): DataType | null {
+    return null;
+  }
+
+  override visitCallExpr(node: CallExpr): DataType | null {
+    this.visit(node.callee);
+
+    for (const arg of node.args) {
+      this.visit(arg);
+    }
+
+    if (node.callee.kind === "Identifier") {
+      const callee = node.callee as Identifier;
+      const symbol = this.currentScope?.lookup(callee.name);
+
+      if (symbol && symbol.kind === "function") {
+        const funcSymbol = symbol as FunctionSymbol;
+        const paramCount = funcSymbol.parameters.length;
+        const argCount = node.args.length;
+
+        for (let i = 0; i < Math.min(argCount, paramCount); i++) {
+          const argType = this.visit(node.args[i]);
+          const paramType = funcSymbol.parameters[i].type;
+
+          if (argType && !typesAreEqual(argType, paramType)) {
+            Diagnostics.report(ErrorCode.SEM_ARGUMENT_TYPE_MISMATCH, node.args[i].location, {
+              position: (i + 1).toString(),
+              name: symbol.name,
+              expected: dataTypeToString(paramType),
+              actual: dataTypeToString(argType),
+            });
+          }
+        }
+
+        return funcSymbol.returnType;
+      }
+    }
+
+    return null;
+  }
+
+  override visitLambdaExpr(node: LambdaExpr): DataType | null {
+    for (const param of node.params) {
+      this.visit(param);
+    }
+    this.visit(node.body);
+    return null;
+  }
+
+  override visitIdentifier(node: Identifier): DataType | null {
+    const symbol = this.currentScope?.lookup(node.name);
+    if (symbol) {
+      if (symbol.kind === "variable") {
+        return (symbol as VariableSymbol).type;
+      } else if (symbol.kind === "param") {
+        return (symbol as ParamSymbol).type;
+      }
+    }
+    return null;
+  }
+
+  override visitBoolLiteral(_node: BoolLiteral): DataType | null {
+    return lexemeToDataType("bool");
+  }
+
+  override visitIntLiteral(_node: IntLiteral): DataType | null {
+    return lexemeToDataType("int");
+  }
+
+  override visitFloatLiteral(_node: FloatLiteral): DataType | null {
+    return lexemeToDataType("float");
+  }
+
+  override visitStringLiteral(_node: StringLiteral): DataType | null {
+    return lexemeToDataType("string");
+  }
+
+  override visitBinaryExpr(node: BinaryExpr): DataType | null {
+    const leftType = this.visit(node.left);
+    const rightType = this.visit(node.right);
+
+    if (!leftType || !rightType) {
+      return null;
+    }
+
+    const op = node.operator;
+
+    const intType = lexemeToDataType("int");
+    const floatType = lexemeToDataType("float");
+    const boolType = lexemeToDataType("bool");
+    const stringType = lexemeToDataType("string");
+
+    if (["==", "!="].includes(op)) {
+      return boolType;
+    }
+
+    if (["<", "<=", ">", ">="].includes(op)) {
+      if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
+          (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+        return boolType;
+      }
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS, node.location, {
+        operator: op,
+        left: dataTypeToString(leftType),
+        right: dataTypeToString(rightType),
+      });
+      return null;
+    }
+
+    if (["&&", "||"].includes(op)) {
+      if (typesAreEqual(leftType, boolType) && typesAreEqual(rightType, boolType)) {
+        return boolType;
+      }
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS, node.location, {
+        operator: op,
+        left: dataTypeToString(leftType),
+        right: dataTypeToString(rightType),
+      });
+      return null;
+    }
+
+    if (["+", "-", "*", "/", "%"].includes(op)) {
+      if (op === "+") {
+        if (leftType.kind === "primitive" && rightType.kind === "primitive") {
+          if (typesAreEqual(leftType, stringType) || typesAreEqual(rightType, stringType)) {
+            return stringType;
+          }
+          
+          if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
+              (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+            if (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) {
+              return floatType;
+            }
+            return intType;
+          }
+        }
+      } else {
+        if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
+            (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+          if (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) {
+            return floatType;
+          }
+          return intType;
+        }
+      }
+
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS, node.location, {
+        operator: op,
+        left: dataTypeToString(leftType),
+        right: dataTypeToString(rightType),
+      });
+      return null;
+    }
+
+    return null;
+  }
+
+  override visitUnaryExpr(node: UnaryExpr): DataType | null {
+    const operandType = this.visit(node.operand);
+
+    if (!operandType) {
+      return null;
+    }
+
+    const op = node.operator;
+    const intType = lexemeToDataType("int");
+    const floatType = lexemeToDataType("float");
+    const boolType = lexemeToDataType("bool");
+
+    if (op === "!") {
+      if (typesAreEqual(operandType, boolType)) {
+        return boolType;
+      }
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND, node.location, {
+        operator: op,
+        operand: dataTypeToString(operandType),
+      });
+      return null;
+    }
+
+    if (["-", "+"].includes(op)) {
+      if (typesAreEqual(operandType, intType)) {
+        return intType;
+      }
+      if (typesAreEqual(operandType, floatType)) {
+        return floatType;
+      }
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND, node.location, {
+        operator: op,
+        operand: dataTypeToString(operandType),
+      });
+      return null;
+    }
+
+    if (["++", "--"].includes(op)) {
+      if (typesAreEqual(operandType, intType)) {
+        return intType;
+      }
+      if (typesAreEqual(operandType, floatType)) {
+        return floatType;
+      }
+      Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND, node.location, {
+        operator: op,
+        operand: dataTypeToString(operandType),
+      });
+      return null;
+    }
+
+    return null;
+  }
+
+  override visitTernaryExpr(node: TernaryExpr): DataType | null {
+    const condType = this.visit(node.condition);
+    const boolType = lexemeToDataType("bool");
+
+    if (condType && !typesAreEqual(condType, boolType)) {
+      Diagnostics.report(ErrorCode.SEM_CONDITION_NOT_BOOL, node.condition.location, {
+        actual: dataTypeToString(condType),
+      });
+    }
+
+    const consequentType = this.visit(node.consequent);
+    const alternateType = this.visit(node.alternate);
+
+    if (!consequentType || !alternateType) {
+      return null;
+    }
+
+    if (typesAreEqual(consequentType, alternateType)) {
+      return consequentType;
+    }
+
+    if (typesAreCompatible(consequentType, alternateType)) {
+      return alternateType;
+    }
+
+    if (typesAreCompatible(alternateType, consequentType)) {
+      return consequentType;
+    }
+
+    return consequentType;
+  }
+}

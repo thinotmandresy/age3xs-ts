@@ -37,6 +37,8 @@ export type NodeKind =
   | "StringLiteral"
   | "ExprStmt";
 
+export type Modifier = "mutable" | "extern" | "static" | "const";
+
 export interface Stmt {
   kind: NodeKind;
   location: SourceLocation;
@@ -75,7 +77,7 @@ export interface RuleDef extends Stmt {
 
 export interface VarDef extends Stmt {
   kind: "VarDef";
-  modifiers: string[];
+  modifiers: Modifier[];
   type: string;
   name: string;
   initializer: Expr | null;
@@ -83,7 +85,7 @@ export interface VarDef extends Stmt {
 
 export interface FuncDef extends Stmt {
   kind: "FuncDef";
-  modifiers: string[];
+  modifiers: Modifier[];
   returnType: string;
   name: string;
   params: Param[];

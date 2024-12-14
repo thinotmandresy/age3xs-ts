@@ -9,6 +9,7 @@ import {
   LabelSymbol,
   RuleGroupSymbol,
 } from "@/analyzer/symbol.ts";
+import { lexemeToDataType } from "@/analyzer/types.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {
@@ -74,7 +75,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       name: node.name,
       location: node.location,
       modifiers: node.modifiers,
-      type: node.type,
+      type: lexemeToDataType(node.type),
     };
     this.currentScope.define(symbol);
 
@@ -90,7 +91,7 @@ export class ScopeBinder extends BaseVisitor<void> {
         kind: "param",
         name: param.name,
         location: param.location,
-        type: param.type,
+        type: lexemeToDataType(param.type),
       });
     }
 
@@ -99,7 +100,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       name: node.name,
       location: node.location,
       modifiers: node.modifiers,
-      returnType: node.returnType,
+      returnType: lexemeToDataType(node.returnType),
       parameters: paramSymbols,
     };
     this.currentScope.define(symbol);
@@ -122,7 +123,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       kind: "param",
       name: node.name,
       location: node.location,
-      type: node.type,
+      type: lexemeToDataType(node.type),
     };
     this.currentScope.define(symbol);
 

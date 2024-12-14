@@ -38,6 +38,7 @@ import {
   FloatLiteral,
   StringLiteral,
   ExprStmt,
+  Modifier,
 } from "./ast.ts";
 import { Visitor } from "@/analyzer/visitors/visitor.ts";
 import { Token, TokenType, tokenTypeToString } from "@/lexer/token.ts";
@@ -267,10 +268,10 @@ export class Parser {
 
   private parseVarOrFuncDef(): VarDef | FuncDef {
     const location = this.peek().location;
-    const modifiers: string[] = [];
+    const modifiers: Modifier[] = [];
 
     while ([TokenType.MUTABLE, TokenType.EXTERN, TokenType.CONST, TokenType.STATIC].includes(this.peek().type)) {
-      modifiers.push(this.advance().lexeme);
+      modifiers.push(this.advance().lexeme as Modifier);
     }
 
     const typeSpecifier = this.parseTypeSpecifier();

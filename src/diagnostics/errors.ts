@@ -30,6 +30,12 @@ export enum ErrorCode {
   SEM_LABEL_AT_TOP_LEVEL = "E40006",
   SEM_TOO_MANY_ARGUMENTS = "E40007",
   SEM_RULE_NOT_CALLABLE = "E40008",
+  SEM_ARGUMENT_TYPE_MISMATCH = "E40009",
+  SEM_INITIALIZER_TYPE_MISMATCH = "E40010",
+  SEM_DEFAULT_VALUE_TYPE_MISMATCH = "E40011",
+  SEM_CONDITION_NOT_BOOL = "E40012",
+  SEM_INCOMPATIBLE_BINARY_OPERANDS = "E40013",
+  SEM_INCOMPATIBLE_UNARY_OPERAND = "E40014",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -121,6 +127,36 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Rule '{name}' cannot be called with arguments.",
     params: ["name"],
+  },
+  [ErrorCode.SEM_ARGUMENT_TYPE_MISMATCH]: {
+    severity: "error",
+    message: "Argument {position} of function '{name}' expects type '{expected}', but got '{actual}'.",
+    params: ["position", "name", "expected", "actual"],
+  },
+  [ErrorCode.SEM_INITIALIZER_TYPE_MISMATCH]: {
+    severity: "error",
+    message: "Variable '{name}' of type '{expected}' cannot be initialized with value of type '{actual}'.",
+    params: ["name", "expected", "actual"],
+  },
+  [ErrorCode.SEM_DEFAULT_VALUE_TYPE_MISMATCH]: {
+    severity: "error",
+    message: "Parameter '{name}' of type '{expected}' cannot have default value of type '{actual}'.",
+    params: ["name", "expected", "actual"],
+  },
+  [ErrorCode.SEM_CONDITION_NOT_BOOL]: {
+    severity: "error",
+    message: "Condition must be of type 'bool', but got '{actual}'.",
+    params: ["actual"],
+  },
+  [ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS]: {
+    severity: "error",
+    message: "Binary operator '{operator}' cannot be applied to types '{left}' and '{right}'.",
+    params: ["operator", "left", "right"],
+  },
+  [ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND]: {
+    severity: "error",
+    message: "Unary operator '{operator}' cannot be applied to type '{operand}'.",
+    params: ["operator", "operand"],
   },
 };
 
