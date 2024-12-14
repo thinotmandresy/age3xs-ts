@@ -37,6 +37,8 @@ export enum ErrorCode {
   SEM_INCOMPATIBLE_BINARY_OPERANDS = "E40013",
   SEM_INCOMPATIBLE_UNARY_OPERAND = "E40014",
   SEM_RETURN_TYPE_MISMATCH = "E40015",
+  SEM_MEMBER_ACCESS_ON_PRIMITIVE = "E40016",
+  SEM_UNDEFINED_MEMBER = "E40017",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -163,6 +165,16 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Function with return type '{expected}' cannot return value of type '{actual}'.",
     params: ["expected", "actual"],
+  },
+  [ErrorCode.SEM_MEMBER_ACCESS_ON_PRIMITIVE]: {
+    severity: "error",
+    message: "Cannot access member '{member}' on primitive type '{type}'.",
+    params: ["member", "type"],
+  },
+  [ErrorCode.SEM_UNDEFINED_MEMBER]: {
+    severity: "error",
+    message: "Type '{type}' has no member named '{member}'.",
+    params: ["type", "member"],
   },
 };
 

@@ -4,9 +4,11 @@ import {
   FunctionSymbol,
   VariableSymbol,
   ParamSymbol,
+  ClassSymbol,
 } from "@/analyzer/symbol.ts";
 import {
   DataType,
+  ClassType,
   lexemeToDataType,
   typesAreEqual,
   typesAreCompatible,
@@ -35,6 +37,7 @@ import type {
   IntLiteral,
   Label,
   LambdaExpr,
+  MemberExpr,
   Param,
   Program,
   Return,
@@ -299,6 +302,56 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
         }
 
         return funcSymbol.returnType;
+      }
+    }
+
+    return null;
+  }
+
+  override visitMemberExpr(node: MemberExpr): DataType | null {
+    const objectType = this.visit(node.object);
+
+    if (!objectType) {
+      return null;
+    }
+
+    if (objectType.kind === "primitive") {
+      if (node.property.kind === "Identifier") {
+        const propertyName = (node.property as Identifier).name;
+        Diagnostics.report(ErrorCode.SEM_MEMBER_ACCESS_ON_PRIMITIVE, node.property.location, {
+          member: propertyName,
+          type: dataTypeToString(objectType),
+        });
+      }
+      return null;
+    }
+
+    if (objectType.kind === "class") {
+      const classType = objectType as ClassType;
+      const className = classType.name;
+      const classSymbol = this.currentScope?.lookup(className);
+
+      if (!classSymbol || classSymbol.kind !== "class") {
+        return null;
+      }
+
+      if (node.property.kind === "Identifier") {
+        const propertyName = (node.property as Identifier).name;
+        const classSym = classSymbol as ClassSymbol;
+        
+        const member = classSym.members.find((m) => m.name === propertyName);
+        
+        if (!member) {
+          Diagnostics.report(ErrorCode.SEM_UNDEFINED_MEMBER, node.property.location, {
+            type: className,
+            member: propertyName,
+          });
+          return null;
+        }
+
+        if (member.kind === "variable") {
+          return (member as VariableSymbol).type;
+        }
       }
     }
 
