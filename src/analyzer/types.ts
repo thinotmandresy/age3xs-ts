@@ -1,5 +1,5 @@
 export interface DataType {
-  kind: "primitive" | "class";
+  kind: "primitive" | "class" | "handle";
 }
 
 export type PrimitiveTypeName = "void" | "bool" | "int" | "float" | "string";
@@ -14,6 +14,21 @@ export interface ClassType extends DataType {
   name: string;
   members: Map<string, DataType>;
 }
+
+export interface ArrayHandleType extends DataType {
+  kind: "handle";
+  baseType: PrimitiveTypeName;
+  handleType: "array";
+  elementType: DataType;
+}
+
+export interface GenericHandleType extends DataType {
+  kind: "handle";
+  baseType: PrimitiveTypeName;
+  handleType: string;
+}
+
+export type HandleType = ArrayHandleType | GenericHandleType;
 
 export function lexemeToDataType(lexeme: string): DataType {
   const primitiveTypes: PrimitiveTypeName[] = ["void", "bool", "int", "float", "string"];
@@ -45,6 +60,21 @@ export function typesAreEqual(a: DataType, b: DataType): boolean {
     return (a as ClassType).name === (b as ClassType).name;
   }
   
+  if (a.kind === "handle" && b.kind === "handle") {
+    const aHandle = a as HandleType;
+    const bHandle = b as HandleType;
+    if (aHandle.handleType !== bHandle.handleType) {
+      return false;
+    }
+    if (aHandle.handleType === "array" && bHandle.handleType === "array") {
+      return typesAreEqual(
+        (aHandle as ArrayHandleType).elementType,
+        (bHandle as ArrayHandleType).elementType
+      );
+    }
+    return true;
+  }
+  
   return false;
 }
 
@@ -52,7 +82,17 @@ export function dataTypeToString(type: DataType): string {
   if (type.kind === "primitive") {
     return (type as PrimitiveType).name;
   }
-  return (type as ClassType).name;
+  if (type.kind === "class") {
+    return (type as ClassType).name;
+  }
+  if (type.kind === "handle") {
+    const handle = type as HandleType;
+    if (handle.handleType === "array") {
+      return `${handle.handleType}<${dataTypeToString((handle as ArrayHandleType).elementType)}>`;
+    }
+    return handle.handleType;
+  }
+  return "unknown";
 }
 
 export function typesAreCompatible(source: DataType, target: DataType): boolean {
@@ -67,6 +107,18 @@ export function typesAreCompatible(source: DataType, target: DataType): boolean 
     if (sourceName === "int" && targetName === "float") {
       return true;
     }
+  }
+  
+  if (source.kind === "handle" && target.kind === "primitive") {
+    const handle = source as HandleType;
+    const primitive = target as PrimitiveType;
+    return handle.baseType === primitive.name;
+  }
+  
+  if (source.kind === "primitive" && target.kind === "handle") {
+    const primitive = source as PrimitiveType;
+    const handle = target as HandleType;
+    return primitive.name === handle.baseType;
   }
   
   return false;
