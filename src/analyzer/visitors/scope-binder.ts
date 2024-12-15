@@ -38,9 +38,9 @@ import type {
 export class ScopeBinder extends BaseVisitor<void> {
   private currentScope: SymbolTable;
 
-  constructor() {
+  constructor(globalScope?: SymbolTable) {
     super();
-    this.currentScope = new SymbolTable(null);
+    this.currentScope = globalScope ?? new SymbolTable(null);
   }
 
   protected defaultResult(): void {

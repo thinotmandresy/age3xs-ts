@@ -121,5 +121,46 @@ export function typesAreCompatible(source: DataType, target: DataType): boolean 
     return primitive.name === handle.baseType;
   }
   
+  if (source.kind === "handle" && target.kind === "handle") {
+    const sourceHandle = source as HandleType;
+    const targetHandle = target as HandleType;
+    
+    if (sourceHandle.handleType === "array" && targetHandle.handleType === "array") {
+      const sourceArray = sourceHandle as ArrayHandleType;
+      const targetArray = targetHandle as ArrayHandleType;
+      
+      if (targetArray.elementType.kind === "primitive" && 
+          (targetArray.elementType as PrimitiveType).name === "void") {
+        return true;
+      }
+      
+      if (sourceArray.elementType.kind === "primitive" && 
+          (sourceArray.elementType as PrimitiveType).name === "void") {
+        return true;
+      }
+    }
+  }
+  
   return false;
+}
+
+export function isIntLike(type: DataType): boolean {
+  if (type.kind === "primitive") {
+    return (type as PrimitiveType).name === "int";
+  }
+  if (type.kind === "handle") {
+    return (type as HandleType).baseType === "int";
+  }
+  return false;
+}
+
+export function isFloatLike(type: DataType): boolean {
+  if (type.kind === "primitive") {
+    return (type as PrimitiveType).name === "float";
+  }
+  return false;
+}
+
+export function isNumericLike(type: DataType): boolean {
+  return isIntLike(type) || isFloatLike(type);
 }

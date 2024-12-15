@@ -13,6 +13,9 @@ import {
   typesAreEqual,
   typesAreCompatible,
   dataTypeToString,
+  isIntLike,
+  isFloatLike,
+  isNumericLike,
 } from "@/analyzer/types.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
@@ -96,6 +99,11 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
           expected: dataTypeToString(declaredType),
           actual: dataTypeToString(initType),
         });
+      } else if (initType && initType.kind === "handle" && declaredType.kind === "primitive") {
+        const symbol = this.currentScope?.lookup(node.name);
+        if (symbol && symbol.kind === "variable") {
+          (symbol as VariableSymbol).type = initType;
+        }
       }
     }
     return null;
@@ -291,7 +299,7 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
           const argType = this.visit(node.args[i]);
           const paramType = funcSymbol.parameters[i].type;
 
-          if (argType && !typesAreEqual(argType, paramType)) {
+          if (argType && !typesAreCompatible(argType, paramType)) {
             Diagnostics.report(ErrorCode.SEM_ARGUMENT_TYPE_MISMATCH, node.args[i].location, {
               position: (i + 1).toString(),
               name: symbol.name,
@@ -441,10 +449,9 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
               return leftType;
             }
             
-            if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
-                (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+            if (isNumericLike(leftType) && isNumericLike(rightType)) {
               // Result type is float if either operand is float
-              const resultType = (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) 
+              const resultType = (isFloatLike(leftType) || isFloatLike(rightType)) 
                 ? floatType 
                 : intType;
               
@@ -457,13 +464,23 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
               }
               return leftType;
             }
+          } else if (isNumericLike(leftType) && isNumericLike(rightType)) {
+            const resultType = (isFloatLike(leftType) || isFloatLike(rightType)) 
+              ? floatType 
+              : intType;
+            if (!typesAreCompatible(resultType, leftType)) {
+              Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TYPE_MISMATCH, node.right.location, {
+                source: dataTypeToString(resultType),
+                target: dataTypeToString(leftType),
+              });
+            }
+            return leftType;
           }
         } else if (["-=", "*=", "/=", "%="].includes(op)) {
           // Arithmetic compound assignments work only for numbers
-          if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
-              (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+          if (isNumericLike(leftType) && isNumericLike(rightType)) {
             // Result type is float if either operand is float
-            const resultType = (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) 
+            const resultType = (isFloatLike(leftType) || isFloatLike(rightType)) 
               ? floatType 
               : intType;
             
@@ -505,8 +522,7 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     }
 
     if (["<", "<=", ">", ">="].includes(op)) {
-      if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
-          (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
+      if (isNumericLike(leftType) && isNumericLike(rightType)) {
         return boolType;
       }
       Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_BINARY_OPERANDS, node.location, {
@@ -536,18 +552,21 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
             return stringType;
           }
           
-          if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
-              (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
-            if (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) {
+          if (isNumericLike(leftType) && isNumericLike(rightType)) {
+            if (isFloatLike(leftType) || isFloatLike(rightType)) {
               return floatType;
             }
             return intType;
           }
+        } else if (isNumericLike(leftType) && isNumericLike(rightType)) {
+          if (isFloatLike(leftType) || isFloatLike(rightType)) {
+            return floatType;
+          }
+          return intType;
         }
       } else {
-        if ((typesAreEqual(leftType, intType) || typesAreEqual(leftType, floatType)) &&
-            (typesAreEqual(rightType, intType) || typesAreEqual(rightType, floatType))) {
-          if (typesAreEqual(leftType, floatType) || typesAreEqual(rightType, floatType)) {
+        if (isNumericLike(leftType) && isNumericLike(rightType)) {
+          if (isFloatLike(leftType) || isFloatLike(rightType)) {
             return floatType;
           }
           return intType;
@@ -589,10 +608,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     }
 
     if (["-", "+"].includes(op)) {
-      if (typesAreEqual(operandType, intType)) {
+      if (isIntLike(operandType)) {
         return intType;
       }
-      if (typesAreEqual(operandType, floatType)) {
+      if (isFloatLike(operandType)) {
         return floatType;
       }
       Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND, node.location, {
@@ -603,10 +622,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     }
 
     if (["++", "--"].includes(op)) {
-      if (typesAreEqual(operandType, intType)) {
+      if (isIntLike(operandType)) {
         return intType;
       }
-      if (typesAreEqual(operandType, floatType)) {
+      if (isFloatLike(operandType)) {
         return floatType;
       }
       Diagnostics.report(ErrorCode.SEM_INCOMPATIBLE_UNARY_OPERAND, node.location, {

@@ -29,11 +29,11 @@ export class Configs {
     this.options = config;
   }
 
-  public static init(configPath?: string): void {
+  public static init(configPath?: string, scriptDir?: string): void {
     if (Configs.instance_) {
       throw new Error("Can only call Configs.init() once.");
     }
-    const loadedConfig = Configs.loadAndParse(configPath);
+    const loadedConfig = Configs.loadAndParse(configPath, scriptDir);
     Configs.instance_ = new Configs(loadedConfig);
   }
 
@@ -64,9 +64,9 @@ export class Configs {
     return Configs.instance.options.disabledWarnings.includes(warningCode);
   }
 
-  private static loadAndParse(configPath?: string): Config {
+  private static loadAndParse(configPath?: string, scriptDir?: string): Config {
     if (!configPath) {
-      configPath = new URL("./age3xs.cfg", import.meta.url).pathname;
+      configPath = scriptDir ? `${scriptDir}/age3xs.cfg` : "age3xs.cfg";
     }
 
     let configText: string;

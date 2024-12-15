@@ -14,7 +14,8 @@ if (!cliArgs) {
   Deno.exit(1);
 }
 
-Configs.init(cliArgs.configPath);
+const scriptDir = path.dirname(path.resolve(cliArgs.scriptPath));
+Configs.init(cliArgs.configPath, scriptDir);
 
 const lexer = new Lexer(cliArgs.scriptPath);
 const tokens = lexer.tokenize();
@@ -24,7 +25,7 @@ const parser = new Parser(tokens, rootDir);
 const ast = parser.parse();
 
 const analyzer = new Analyzer();
-analyzer.analyze(ast);
+await analyzer.analyze(ast);
 
 const errors = Diagnostics.getErrors();
 const warnings = Diagnostics.getWarnings();
