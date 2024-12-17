@@ -29,12 +29,22 @@ export class Configs {
     this.options = config;
   }
 
-  public static init(configPath?: string, scriptDir?: string): void {
+  public static init(configPath?: string, scriptDir?: string, overrides?: Partial<Config>): void {
     if (Configs.instance_) {
       throw new Error("Can only call Configs.init() once.");
     }
     const loadedConfig = Configs.loadAndParse(configPath, scriptDir);
-    Configs.instance_ = new Configs(loadedConfig);
+    const finalConfig = overrides ? { ...loadedConfig, ...overrides } : loadedConfig;
+    
+    // Merge disabled warnings arrays if both exist
+    if (overrides?.disabledWarnings && loadedConfig.disabledWarnings.length > 0) {
+      finalConfig.disabledWarnings = [
+        ...loadedConfig.disabledWarnings,
+        ...overrides.disabledWarnings,
+      ];
+    }
+    
+    Configs.instance_ = new Configs(finalConfig);
   }
 
   public static get instance(): Configs {
@@ -66,7 +76,11 @@ export class Configs {
 
   private static loadAndParse(configPath?: string, scriptDir?: string): Config {
     if (!configPath) {
-      configPath = scriptDir ? `${scriptDir}/age3xs.cfg` : "age3xs.cfg";
+      if (scriptDir) {
+        configPath = `${scriptDir}/age3xs.cfg`;
+      } else {
+        configPath = new URL("./age3xs.cfg", import.meta.url).pathname;
+      }
     }
 
     let configText: string;
@@ -99,7 +113,7 @@ export class Configs {
           }
           break;
 
-        case "script_type":
+        case "script-type":
           if ((SCRIPT_TYPES as readonly string[]).includes(value)) {
             config.scriptType = value as ScriptType;
           }

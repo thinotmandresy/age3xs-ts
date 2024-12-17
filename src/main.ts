@@ -10,17 +10,32 @@ const args = Deno.args;
 
 const cliArgs = parseCLIArgs(args);
 if (!cliArgs) {
-  console.error('Usage: deno task run "path/to/script.xs" [--config "path/to/config.cfg"]');
+  console.error(`
+Usage: deno task run "path/to/script.xs" [options]
+
+Required:
+  "path/to/script.xs"           The .xs script file you want to lint
+
+Options:
+  --config="path/to/config.cfg"       Path to configuration file
+
+  If specified, the following options will override the corresponding settings in the configuration file:
+
+  --edition=legacy|definitive
+  --script-type=rm|tr|ai
+  --policy=strict|moderate|lenient
+  --disable-warning=warning_code1,warning_code2,...
+`);
   Deno.exit(1);
 }
 
-const scriptDir = path.dirname(path.resolve(cliArgs.scriptPath));
-Configs.init(cliArgs.configPath, scriptDir);
+const scriptDir = path.dirname(cliArgs.scriptPath);
+Configs.init(cliArgs.configPath, scriptDir, cliArgs.configOverrides);
 
 const lexer = new Lexer(cliArgs.scriptPath);
 const tokens = lexer.tokenize();
 
-const rootDir = path.dirname(cliArgs.scriptPath);
+const rootDir = scriptDir;
 const parser = new Parser(tokens, rootDir);
 const ast = parser.parse();
 
