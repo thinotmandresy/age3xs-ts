@@ -46,6 +46,9 @@ export enum ErrorCode {
   SEM_CONTINUE_OUTSIDE_LOOP = "E40022",
 
   W_UNREACHABLE_CODE = "W10001",
+  W_UNREACHABLE_BRANCH = "W10002",
+  W_INFINITE_LOOP = "W10003",
+  W_SWITCH_FALLTHROUGH = "W10004",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -212,6 +215,21 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.W_UNREACHABLE_CODE]: {
     severity: "warning",
     message: "Unreachable code detected.",
+    params: [],
+  },
+  [ErrorCode.W_UNREACHABLE_BRANCH]: {
+    severity: "warning",
+    message: "Branch condition is always {value}, making the {branch} branch unreachable.",
+    params: ["value", "branch"],
+  },
+  [ErrorCode.W_INFINITE_LOOP]: {
+    severity: "warning",
+    message: "Infinite loop detected: loop has no reachable exit condition.",
+    params: [],
+  },
+  [ErrorCode.W_SWITCH_FALLTHROUGH]: {
+    severity: "warning",
+    message: "Case clause falls through to next case. Add 'break', 'return', or comment '// fallthrough' if intentional.",
     params: [],
   },
 };
