@@ -41,6 +41,11 @@ export enum ErrorCode {
   SEM_UNDEFINED_MEMBER = "E40017",
   SEM_ASSIGNMENT_TYPE_MISMATCH = "E40018",
   SEM_INVALID_ASSIGNMENT_TARGET = "E40019",
+  SEM_MISSING_RETURN = "E40020",
+  SEM_BREAK_OUTSIDE_LOOP = "E40021",
+  SEM_CONTINUE_OUTSIDE_LOOP = "E40022",
+
+  W_UNREACHABLE_CODE = "W10001",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -186,6 +191,27 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.SEM_INVALID_ASSIGNMENT_TARGET]: {
     severity: "error",
     message: "Invalid assignment target. Left-hand side must be a variable or member expression.",
+    params: [],
+  },
+  [ErrorCode.SEM_MISSING_RETURN]: {
+    severity: "error",
+    message: "Function '{name}' with return type '{returnType}' must return a value on all code paths.",
+    params: ["name", "returnType"],
+  },
+  [ErrorCode.SEM_BREAK_OUTSIDE_LOOP]: {
+    severity: "error",
+    message: "'break' statement is only allowed inside loops or switch statements.",
+    params: [],
+  },
+  [ErrorCode.SEM_CONTINUE_OUTSIDE_LOOP]: {
+    severity: "error",
+    message: "'continue' statement is only allowed inside loops.",
+    params: [],
+  },
+
+  [ErrorCode.W_UNREACHABLE_CODE]: {
+    severity: "warning",
+    message: "Unreachable code detected.",
     params: [],
   },
 };
