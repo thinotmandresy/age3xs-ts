@@ -44,11 +44,21 @@ export enum ErrorCode {
   SEM_MISSING_RETURN = "E40020",
   SEM_BREAK_OUTSIDE_LOOP = "E40021",
   SEM_CONTINUE_OUTSIDE_LOOP = "E40022",
+  SEM_UNINITIALIZED_VARIABLE = "E40023",
+  SEM_ASSIGNMENT_TO_CONST = "E40024",
+  SEM_INVALID_CONST_INITIALIZER = "E40025",
 
+  // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
   W_UNREACHABLE_BRANCH = "W10002",
   W_INFINITE_LOOP = "W10003",
   W_SWITCH_FALLTHROUGH = "W10004",
+
+  // Data flow warnings
+  W_UNUSED_VARIABLE = "W11001",
+  W_WRITE_ONLY_VARIABLE = "W11002",
+  W_UNUSED_PARAMETER = "W11003",
+  W_COULD_BE_CONST = "W11004",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -211,6 +221,21 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     message: "'continue' statement is only allowed inside loops.",
     params: [],
   },
+  [ErrorCode.SEM_UNINITIALIZED_VARIABLE]: {
+    severity: "error",
+    message: "Variable '{name}' of primitive type '{type}' must be initialized.",
+    params: ["name", "type"],
+  },
+  [ErrorCode.SEM_ASSIGNMENT_TO_CONST]: {
+    severity: "error",
+    message: "Cannot assign to const variable '{name}'.",
+    params: ["name"],
+  },
+  [ErrorCode.SEM_INVALID_CONST_INITIALIZER]: {
+    severity: "error",
+    message: "Const variable '{name}' must be initialized with a literal, const variable, or negated literal.",
+    params: ["name"],
+  },
 
   [ErrorCode.W_UNREACHABLE_CODE]: {
     severity: "warning",
@@ -229,8 +254,29 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   },
   [ErrorCode.W_SWITCH_FALLTHROUGH]: {
     severity: "warning",
-    message: "Case clause falls through to next case. Add 'break', 'return', or comment '// fallthrough' if intentional.",
+    message: "Case clause falls through to next case. Add 'break' or 'return'.",
     params: [],
+  },
+
+  [ErrorCode.W_UNUSED_VARIABLE]: {
+    severity: "warning",
+    message: "Variable '{name}' is declared but never used.",
+    params: ["name"],
+  },
+  [ErrorCode.W_WRITE_ONLY_VARIABLE]: {
+    severity: "warning",
+    message: "Variable '{name}' is assigned but never read.",
+    params: ["name"],
+  },
+  [ErrorCode.W_UNUSED_PARAMETER]: {
+    severity: "warning",
+    message: "Parameter '{name}' is declared but never used in function body.",
+    params: ["name"],
+  },
+  [ErrorCode.W_COULD_BE_CONST]: {
+    severity: "warning",
+    message: "Variable '{name}' is never reassigned and could be declared as 'const'.",
+    params: ["name"],
   },
 };
 
