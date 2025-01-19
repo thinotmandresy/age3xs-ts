@@ -1,163 +1,231 @@
-import { DataType, lexemeToDataType, ArrayHandleType } from "@/analyzer/types.ts";
+import { Token, TokenType } from "./token.ts";
+import {
+  ASTNode,
+  PrimitiveTypeNode,
+  ArrayTypeNode,
+  RefTypeNode,
+  RefFunctionTypeNode,
+  HandleTypeNode,
+  ParamNode,
+  FuncDefNode,
+  ConstantDeclNode,
+  LiteralValueNode,
+} from "./ast.ts";
+import { PrimitiveTypeNames } from "@/analyzer/types/definitions.ts";
 
-export interface ParsedParam {
-  name: string;
-  type: DataType;
-}
+export class Parser {
+  private tokens: Token[];
+  private pos = 0;
 
-export interface ParsedBuiltin {
-  name: string;
-  params: ParsedParam[];
-  returnType: DataType;
-}
+  constructor(tokens: Token[]) {
+    this.tokens = tokens;
+  }
 
-export function parseBuiltinDefinitions(source: string): ParsedBuiltin[] {
-  const builtins: ParsedBuiltin[] = [];
-  const lines = source.split("\n");
+  public parseAll(): { functions: FuncDefNode[]; constants: ConstantDeclNode[] } {
+    const functions: FuncDefNode[] = [];
+    const constants: ConstantDeclNode[] = [];
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    
-    if (!line || line.startsWith("//") || line.startsWith("#")) {
-      continue;
-    }
+    while (this.peek()?.type !== TokenType.EOF) {
+      const type = this.parseType();
+      const name = this.expect(TokenType.Identifier);
+      const next = this.peek();
 
-    try {
-      const builtin = parseBuiltinLine(line);
-      if (builtin) {
-        builtins.push(builtin);
+      if (next?.type === TokenType.LParen) {
+        this.advance();
+        const params = this.parseParamList();
+        this.expect(TokenType.RParen);
+        
+        if (this.peek()?.type === TokenType.Semicolon) {
+          this.advance();
+        }
+
+        functions.push({ returnType: type, name: name.value, params });
+      } else if (next?.type === TokenType.Equals) {
+        this.advance();
+        const value = this.parseLiteralValue();
+        
+        if (this.peek()?.type === TokenType.Semicolon) {
+          this.advance();
+        }
+
+        constants.push({ type, name: name.value, value });
+      } else {
+        throw new Error(
+          `Expected '(' or '=' after identifier '${name.value}' at position ${name.position}`
+        );
       }
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Error parsing builtin at line ${i + 1}: ${err.message}\n  ${line}`);
-    }
-  }
-
-  return builtins;
-}
-
-function parseBuiltinLine(line: string): ParsedBuiltin | null {
-  const match = line.match(/^(\S+)\s+(\w+)\s*\(([^)]*)\)\s*;?$/);
-  
-  if (!match) {
-    return null;
-  }
-
-  const [, returnTypeStr, name, paramsStr] = match;
-  
-  const returnType = parseType(returnTypeStr);
-  const params = parseParams(paramsStr);
-
-  return {
-    name,
-    params,
-    returnType,
-  };
-}
-
-function parseParams(paramsStr: string): ParsedParam[] {
-  if (!paramsStr.trim()) {
-    return [];
-  }
-
-  const params: ParsedParam[] = [];
-  const paramStrs = splitParams(paramsStr);
-
-  for (const paramStr of paramStrs) {
-    const trimmed = paramStr.trim();
-    if (!trimmed) continue;
-
-    const lastSpace = trimmed.lastIndexOf(" ");
-    if (lastSpace === -1) {
-      throw new Error(`Invalid parameter format: ${trimmed}`);
     }
 
-    const typeStr = trimmed.substring(0, lastSpace).trim();
-    const name = trimmed.substring(lastSpace + 1).trim();
-
-    params.push({
-      name,
-      type: parseType(typeStr),
-    });
+    return { functions, constants };
   }
 
-  return params;
-}
+  private parseParamList(): ParamNode[] {
+    const params: ParamNode[] = [];
 
-function splitParams(paramsStr: string): string[] {
-  const params: string[] = [];
-  let current = "";
-  let depth = 0;
-
-  for (const char of paramsStr) {
-    if (char === "<") {
-      depth++;
-      current += char;
-    } else if (char === ">") {
-      depth--;
-      current += char;
-    } else if (char === "," && depth === 0) {
-      params.push(current);
-      current = "";
-    } else {
-      current += char;
+    if (this.peek()?.type === TokenType.RParen) {
+      return params;
     }
+
+    while (true) {
+      const type = this.parseType();
+      const name = this.expect(TokenType.Identifier);
+      params.push({ type, name: name.value });
+
+      if (this.peek()?.type !== TokenType.Comma) {
+        break;
+      }
+      this.advance();
+    }
+
+    return params;
   }
 
-  if (current.trim()) {
-    params.push(current);
+  private parseLiteralValue(): LiteralValueNode {
+    const token = this.peek();
+
+    if (!token) {
+      throw new Error(`Expected literal value at position ${this.pos}`);
+    }
+
+    if (token.type === TokenType.NumberLiteral) {
+      this.advance();
+      return { kind: "number", value: token.value };
+    }
+
+    if (token.type === TokenType.StringLiteral) {
+      this.advance();
+      return { kind: "string", value: token.value };
+    }
+
+    throw new Error(
+      `Expected number or string literal, got ${token.type} at position ${token.position}`
+    );
   }
 
-  return params;
-}
+  private parseType(): ASTNode {
+    const token = this.peek();
 
-function parseType(typeStr: string): DataType {
-  typeStr = typeStr.trim();
+    if (!token || token.type !== TokenType.Identifier) {
+      throw new Error(`Expected type at position ${token?.position ?? this.pos}`);
+    }
 
-  if (typeStr.startsWith("array<")) {
-    return parseArrayType(typeStr);
+    const typeName = token.value;
+
+    if ([...PrimitiveTypeNames, "vector"].includes(typeName)) {
+      this.advance();
+      return { kind: "primitive", name: typeName } as PrimitiveTypeNode;
+    }
+
+    if (typeName === "array") {
+      return this.parseArrayType();
+    }
+
+    if (typeName === "ref") {
+      return this.parseRefType();
+    }
+
+    this.advance();
+    return { kind: "handle", name: typeName } as HandleTypeNode;
   }
 
-  const handleMatch = typeStr.match(/^(\w+)$/);
-  if (handleMatch) {
-    const typeName = handleMatch[1];
+  private parseArrayType(): ArrayTypeNode {
+    this.expect(TokenType.Identifier, "array");
+    this.expect(TokenType.LAngle);
+
+    if (this.peek()?.type === TokenType.RAngle) {
+      this.advance();
+      return {
+        kind: "array",
+        elementType: { kind: "primitive", name: "void" } as PrimitiveTypeNode,
+      };
+    }
+
+    const elementType = this.parseType();
+    this.expect(TokenType.RAngle);
+
+    return { kind: "array", elementType };
+  }
+
+  private parseRefType(): RefTypeNode {
+    this.expect(TokenType.Identifier, "ref");
+    this.expect(TokenType.LAngle);
+
+    const next = this.peek();
+
+    if (next?.type === TokenType.Identifier && next.value === "function") {
+      return this.parseRefFunctionSignature();
+    }
+
+    const symbolKind = this.expect(TokenType.Identifier);
     
-    if (["int", "float", "bool", "string", "void", "vector"].includes(typeName)) {
-      return lexemeToDataType(typeName);
+    if (!["rule", "function"].includes(symbolKind.value)) {
+      throw new Error(
+        `Expected symbol kind (rule, function), got '${symbolKind.value}' at position ${symbolKind.position}`
+      );
     }
-    
+
+    this.expect(TokenType.RAngle);
+
     return {
-      kind: "handle",
-      baseType: "int",
-      handleType: typeName,
-    } as DataType;
+      kind: "ref",
+      symbolKind: symbolKind.value as "rule" | "function",
+    };
   }
 
-  throw new Error(`Unknown type: ${typeStr}`);
-}
+  private parseRefFunctionSignature(): RefFunctionTypeNode {
+    this.expect(TokenType.Identifier, "function");
+    this.expect(TokenType.LParen);
 
-function parseArrayType(typeStr: string): ArrayHandleType {
-  const match = typeStr.match(/^array<(.*)>$/);
-  
-  if (!match) {
-    throw new Error(`Invalid array type: ${typeStr}`);
-  }
+    const params: ASTNode[] = [];
 
-  const elementTypeStr = match[1].trim();
-  
-  if (elementTypeStr === "") {
+    if (this.peek()?.type !== TokenType.RParen) {
+      while (true) {
+        params.push(this.parseType());
+
+        if (this.peek()?.type !== TokenType.Comma) {
+          break;
+        }
+        this.advance();
+      }
+    }
+
+    this.expect(TokenType.RParen);
+    this.expect(TokenType.Arrow);
+
+    const returnType = this.parseType();
+
+    this.expect(TokenType.RAngle);
+
     return {
-      kind: "handle",
-      baseType: "int",
-      handleType: "array",
-      elementType: { kind: "primitive", name: "void" } as DataType,
-    } as ArrayHandleType;
+      kind: "ref",
+      symbolKind: "function",
+      params,
+      returnType,
+    };
   }
 
-  return {
-    kind: "handle",
-    baseType: "int",
-    handleType: "array",
-    elementType: parseType(elementTypeStr),
-  } as ArrayHandleType;
+  private expect(type: TokenType, value?: string): Token {
+    const token = this.peek();
+
+    if (!token || token.type !== type) {
+      throw new Error(
+        `Expected ${type}${value ? ` '${value}'` : ""} but got ${token?.type ?? "EOF"} at position ${token?.position ?? this.pos}`
+      );
+    }
+
+    if (value !== undefined && token.value !== value) {
+      throw new Error(`Expected '${value}' but got '${token.value}' at position ${token.position}`);
+    }
+
+    this.advance();
+    return token;
+  }
+
+  private peek(): Token | null {
+    return this.tokens[this.pos] ?? null;
+  }
+
+  private advance(): void {
+    this.pos++;
+  }
 }

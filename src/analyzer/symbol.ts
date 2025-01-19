@@ -2,7 +2,7 @@ import { SourceLocation } from "@/lexer/token.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import { Modifier } from "@/parser/ast.ts";
-import type { DataType } from "@/analyzer/types.ts";
+import { DataType } from "@/analyzer/types/definitions.ts";
 
 export type SymbolKind = "variable" | "function" | "class" | "rule" | "rule-group" | "label" | "param";
 

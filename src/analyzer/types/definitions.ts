@@ -2,7 +2,8 @@ export interface DataType {
   kind: "primitive" | "class" | "handle" | "reference";
 }
 
-export type PrimitiveTypeName = "void" | "bool" | "int" | "float" | "string";
+export const PrimitiveTypeNames = ["void", "bool", "int", "float", "string"] as const;
+export type PrimitiveTypeName = typeof PrimitiveTypeNames[number];
 
 export interface PrimitiveType extends DataType {
   kind: "primitive";

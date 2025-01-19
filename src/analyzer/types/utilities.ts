@@ -7,11 +7,12 @@ import type {
   ArrayHandleType,
   ReferenceType,
 } from "./definitions.ts";
+import {
+  PrimitiveTypeNames,
+} from "./definitions.ts";
 
 export function lexemeToDataType(lexeme: string): DataType {
-  const primitiveTypes: PrimitiveTypeName[] = ["void", "bool", "int", "float", "string"];
-  
-  if (primitiveTypes.includes(lexeme as PrimitiveTypeName)) {
+  if (PrimitiveTypeNames.includes(lexeme as PrimitiveTypeName)) {
     return {
       kind: "primitive",
       name: lexeme as PrimitiveTypeName,
@@ -187,4 +188,25 @@ export function isFloatLike(type: DataType): boolean {
 
 export function isNumericLike(type: DataType): boolean {
   return isIntLike(type) || isFloatLike(type);
+}
+
+export function isVectorLike(type: DataType): boolean {
+  if (type.kind === "class") {
+    return (type as ClassType).name === "vector";
+  }
+  return false;
+}
+
+export function isStringLike(type: DataType): boolean {
+  if (type.kind === "primitive") {
+    return (type as PrimitiveType).name === "string";
+  }
+  return false;
+}
+
+export function isBoolLike(type: DataType): boolean {
+  if (type.kind === "primitive") {
+    return (type as PrimitiveType).name === "bool";
+  }
+  return false;
 }
