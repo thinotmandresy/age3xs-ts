@@ -48,4 +48,10 @@ vector xsArrayGetVector(array<vector> arrayID, int index);
 
 // Gets the specified array's size.
 int xsArrayGetSize(array<> arrayID);
+
+// Disables the specified rule by name.
+void xsDisableRule(ref<rule> ruleName);
+
+// Sets an AI handler for events.
+void aiSetHandler(ref<function(int) -> void> handler, int handlerType);
 `;

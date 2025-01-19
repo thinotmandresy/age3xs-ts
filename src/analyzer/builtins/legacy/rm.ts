@@ -48,4 +48,7 @@ vector xsArrayGetVector(array<vector> arrayID, int index);
 
 // Gets the specified array's size.
 int xsArrayGetSize(array<> arrayID);
+
+// Disables the specified rule by name.
+void xsDisableRule(ref<rule> ruleName);
 `;
