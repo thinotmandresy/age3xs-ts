@@ -16,7 +16,7 @@ import {
   isIntLike,
   isFloatLike,
   isNumericLike,
-} from "@/analyzer/types.ts";
+} from "@/analyzer/types/index.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {

@@ -9,7 +9,7 @@ import {
   LabelSymbol,
   RuleGroupSymbol,
 } from "@/analyzer/symbol.ts";
-import { lexemeToDataType } from "@/analyzer/types.ts";
+import { lexemeToDataType } from "@/analyzer/types/index.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {

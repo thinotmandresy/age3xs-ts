@@ -1,34 +1,12 @@
-export interface DataType {
-  kind: "primitive" | "class" | "handle";
-}
-
-export type PrimitiveTypeName = "void" | "bool" | "int" | "float" | "string";
-
-export interface PrimitiveType extends DataType {
-  kind: "primitive";
-  name: PrimitiveTypeName;
-}
-
-export interface ClassType extends DataType {
-  kind: "class";
-  name: string;
-  members: Map<string, DataType>;
-}
-
-export interface ArrayHandleType extends DataType {
-  kind: "handle";
-  baseType: PrimitiveTypeName;
-  handleType: "array";
-  elementType: DataType;
-}
-
-export interface GenericHandleType extends DataType {
-  kind: "handle";
-  baseType: PrimitiveTypeName;
-  handleType: string;
-}
-
-export type HandleType = ArrayHandleType | GenericHandleType;
+import type {
+  DataType,
+  PrimitiveType,
+  PrimitiveTypeName,
+  ClassType,
+  HandleType,
+  ArrayHandleType,
+  ReferenceType,
+} from "./definitions.ts";
 
 export function lexemeToDataType(lexeme: string): DataType {
   const primitiveTypes: PrimitiveTypeName[] = ["void", "bool", "int", "float", "string"];
@@ -75,6 +53,34 @@ export function typesAreEqual(a: DataType, b: DataType): boolean {
     return true;
   }
   
+  if (a.kind === "reference" && b.kind === "reference") {
+    const aRef = a as ReferenceType;
+    const bRef = b as ReferenceType;
+    
+    if (aRef.target.kind !== bRef.target.kind) {
+      return false;
+    }
+    
+    if (aRef.target.kind === "symbol" && bRef.target.kind === "symbol") {
+      return aRef.target.symbolKind === bRef.target.symbolKind;
+    }
+    
+    if (aRef.target.kind === "function-signature" && bRef.target.kind === "function-signature") {
+      if (!typesAreEqual(aRef.target.returnType, bRef.target.returnType)) {
+        return false;
+      }
+      if (aRef.target.params.length !== bRef.target.params.length) {
+        return false;
+      }
+      for (let i = 0; i < aRef.target.params.length; i++) {
+        if (!typesAreEqual(aRef.target.params[i], bRef.target.params[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+  
   return false;
 }
 
@@ -91,6 +97,17 @@ export function dataTypeToString(type: DataType): string {
       return `${handle.handleType}<${dataTypeToString((handle as ArrayHandleType).elementType)}>`;
     }
     return handle.handleType;
+  }
+  if (type.kind === "reference") {
+    const ref = type as ReferenceType;
+    if (ref.target.kind === "symbol") {
+      return `ref<${ref.target.symbolKind}>`;
+    }
+    if (ref.target.kind === "function-signature") {
+      const params = ref.target.params.map(p => dataTypeToString(p)).join(", ");
+      const ret = dataTypeToString(ref.target.returnType);
+      return `ref<function(${params}) -> ${ret}>`;
+    }
   }
   return "unknown";
 }
@@ -138,6 +155,13 @@ export function typesAreCompatible(source: DataType, target: DataType): boolean 
           (sourceArray.elementType as PrimitiveType).name === "void") {
         return true;
       }
+    }
+  }
+  
+  if (source.kind === "primitive" && target.kind === "reference") {
+    const primitive = source as PrimitiveType;
+    if (primitive.name === "string") {
+      return true;
     }
   }
   
