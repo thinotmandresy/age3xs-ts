@@ -1,7 +1,8 @@
-import { BaseVisitor } from "./base_visitor.ts";
+import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
-import { lexemeToDataType, type PrimitiveType } from "@/analyzer/types/index.ts";
+import { PrimitiveType } from "@/analyzer/types/definitions.ts";
+import { lexemeToDataType } from "@/analyzer/types/utilities.ts";
 import type {
   Block,
   BoolLiteral,

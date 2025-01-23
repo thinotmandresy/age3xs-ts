@@ -1,4 +1,4 @@
-import { BaseVisitor } from "./base_visitor.ts";
+import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
 import {
   SymbolTable,
   ParamSymbol,
@@ -9,7 +9,7 @@ import {
   LabelSymbol,
   RuleGroupSymbol,
 } from "@/analyzer/symbol.ts";
-import { lexemeToDataType } from "@/analyzer/types/index.ts";
+import { lexemeToDataType } from "@/analyzer/types/utilities.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {

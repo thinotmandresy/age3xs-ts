@@ -1,4 +1,4 @@
-import { BaseVisitor } from "./base_visitor.ts";
+import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import { SymbolTable } from "@/analyzer/symbol.ts";
@@ -37,6 +37,7 @@ import type {
   WhileStmt,
 } from "@/parser/ast.ts";
 import { SourceLocation } from "@/lexer/token.ts";
+import { PrimitiveTypeNames } from "@/analyzer/types/definitions.ts";
 
 interface VariableUsage {
   name: string;
@@ -70,8 +71,8 @@ export class DataFlowChecker extends BaseVisitor<void> {
   }
 
   private isPrimitiveType(type: string): boolean {
-    const primitiveTypes = ["void", "bool", "int", "float", "string"];
-    return primitiveTypes.includes(type);
+    // deno-lint-ignore no-explicit-any
+    return PrimitiveTypeNames.includes(type as any);
   }
 
   private isLiteral(expr: Expr): boolean {

@@ -1,4 +1,4 @@
-import { BaseVisitor } from "./base_visitor.ts";
+import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
 import { SymbolTable } from "@/analyzer/symbol.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";

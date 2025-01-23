@@ -1,4 +1,4 @@
-import { BaseVisitor } from "./base_visitor.ts";
+import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
 import {
   SymbolTable,
   FunctionSymbol,
@@ -7,8 +7,6 @@ import {
   ClassSymbol,
 } from "@/analyzer/symbol.ts";
 import {
-  DataType,
-  ClassType,
   lexemeToDataType,
   typesAreEqual,
   typesAreCompatible,
@@ -16,7 +14,7 @@ import {
   isIntLike,
   isFloatLike,
   isNumericLike,
-} from "@/analyzer/types/index.ts";
+} from "@/analyzer/types/utilities.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {
@@ -52,6 +50,7 @@ import type {
   VarDef,
   WhileStmt,
 } from "@/parser/ast.ts";
+import { DataType, ClassType } from "@/analyzer/types/definitions.ts";
 
 export class TypeChecker extends BaseVisitor<DataType | null> {
   private currentScope: SymbolTable | null = null;
