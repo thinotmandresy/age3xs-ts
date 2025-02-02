@@ -167,11 +167,27 @@ export class ScopeBinder extends BaseVisitor<void> {
       this.currentScope.define(groupSymbol);
     }
 
+    const priority = (node.attributes.priority as number | null) ?? 0;
+    const hasActive = "active" in node.attributes;
+    const hasInactive = "inactive" in node.attributes;
+    
+    let inactive = false;
+    if (hasActive && hasInactive) {
+      Diagnostics.report(ErrorCode.SEM_CONFLICTING_RULE_ATTRIBUTES, node.location, {
+        name: node.name,
+      });
+      inactive = true;
+    } else if (hasInactive) {
+      inactive = true;
+    }
+
     const symbol: RuleSymbol = {
       kind: "rule",
       name: node.name,
       location: node.location,
       group: groupName ?? null,
+      priority,
+      inactive,
       id: 0,
     };
     this.currentScope.define(symbol);

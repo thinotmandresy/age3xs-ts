@@ -47,6 +47,8 @@ export enum ErrorCode {
   SEM_UNINITIALIZED_VARIABLE = "E40023",
   SEM_ASSIGNMENT_TO_CONST = "E40024",
   SEM_INVALID_CONST_INITIALIZER = "E40025",
+  SEM_MISSING_MAIN = "E40026",
+  SEM_CONFLICTING_RULE_ATTRIBUTES = "E40027",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -234,6 +236,16 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.SEM_INVALID_CONST_INITIALIZER]: {
     severity: "error",
     message: "Const variable '{name}' must be initialized with a literal, const variable, or negated literal.",
+    params: ["name"],
+  },
+  [ErrorCode.SEM_MISSING_MAIN]: {
+    severity: "error",
+    message: "Missing required 'main' function. Every XS script must define a 'main' function.",
+    params: [],
+  },
+  [ErrorCode.SEM_CONFLICTING_RULE_ATTRIBUTES]: {
+    severity: "error",
+    message: "Rule '{name}' has both 'active' and 'inactive' attributes. Only one may be specified.",
     params: ["name"],
   },
 

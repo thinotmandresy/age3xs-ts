@@ -39,6 +39,8 @@ export interface ClassSymbol extends SymbolEntry {
 export interface RuleSymbol extends SymbolEntry {
   kind: "rule";
   group: string | null;
+  priority: number;
+  inactive: boolean;
 }
 
 export interface RuleGroupSymbol extends SymbolEntry {
