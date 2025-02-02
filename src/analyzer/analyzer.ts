@@ -1,4 +1,5 @@
 import { ScopeBinder } from "./visitors/scope-binder.ts";
+import { CallChainChecker } from "./visitors/call-chain-checker.ts";
 import { GotoChecker } from "./visitors/goto-checker.ts";
 import { CallChecker } from "./visitors/call-checker.ts";
 import { TypeChecker } from "./visitors/type-checker.ts";
@@ -15,6 +16,9 @@ export class Analyzer {
 
     const scopeBinder = new ScopeBinder(globalScope);
     scopeBinder.visit(ast);
+
+    const callChainChecker = new CallChainChecker();
+    callChainChecker.visit(ast);
 
     const gotoChecker = new GotoChecker();
     gotoChecker.visit(ast);
