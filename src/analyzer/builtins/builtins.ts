@@ -11,6 +11,7 @@ function createParamSymbol(param: ParsedParam): ParamSymbol {
     name: param.name,
     type: param.type,
     location: builtinLocation,
+    id: 0,
   };
 }
 
@@ -22,6 +23,7 @@ function createFunctionSymbol(builtin: ParsedBuiltin): FunctionSymbol {
     returnType: builtin.returnType,
     parameters: builtin.params.map(createParamSymbol),
     location: builtinLocation,
+    id: 0,
   };
 }
 
@@ -32,6 +34,7 @@ function createVariableSymbol(constant: ParsedConstant): VariableSymbol {
     modifiers: ["extern", "const"],
     type: constant.type,
     location: builtinLocation,
+    id: 0,
   };
 }
 

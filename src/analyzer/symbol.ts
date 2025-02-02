@@ -10,6 +10,7 @@ export interface SymbolEntry {
   kind: SymbolKind;
   name: string;
   location: SourceLocation;
+  id: number;
 }
 
 export interface VariableSymbol extends SymbolEntry {
@@ -50,6 +51,7 @@ export interface LabelSymbol extends SymbolEntry {
 
 export class SymbolTable {
   private symbols: Map<string, SymbolEntry> = new Map();
+  private nextSymbolId = 0;
 
   constructor(public parent: SymbolTable | null = null) {}
 
@@ -64,6 +66,7 @@ export class SymbolTable {
       });
       return;
     }
+    symbol.id = this.nextSymbolId++;
     this.symbols.set(symbol.name, symbol);
   }
 

@@ -76,6 +76,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       location: node.location,
       modifiers: node.modifiers,
       type: lexemeToDataType(node.type),
+      id: 0,
     };
     this.currentScope.define(symbol);
 
@@ -92,6 +93,7 @@ export class ScopeBinder extends BaseVisitor<void> {
         name: param.name,
         location: param.location,
         type: lexemeToDataType(param.type),
+        id: 0,
       });
     }
 
@@ -102,6 +104,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       modifiers: node.modifiers,
       returnType: lexemeToDataType(node.returnType),
       parameters: paramSymbols,
+      id: 0,
     };
     this.currentScope.define(symbol);
 
@@ -124,6 +127,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       name: node.name,
       location: node.location,
       type: lexemeToDataType(node.type),
+      id: 0,
     };
     this.currentScope.define(symbol);
 
@@ -138,6 +142,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       name: node.name,
       location: node.location,
       members: [],
+      id: 0,
     };
     this.currentScope.define(symbol);
 
@@ -157,6 +162,7 @@ export class ScopeBinder extends BaseVisitor<void> {
         kind: "rule-group",
         name: groupName,
         location: node.location,
+        id: 0,
       };
       this.currentScope.define(groupSymbol);
     }
@@ -166,6 +172,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       name: node.name,
       location: node.location,
       group: groupName ?? null,
+      id: 0,
     };
     this.currentScope.define(symbol);
 
@@ -184,6 +191,7 @@ export class ScopeBinder extends BaseVisitor<void> {
       kind: "label",
       name: node.name,
       location: node.location,
+      id: 0,
     };
     this.currentScope.define(symbol);
   }
