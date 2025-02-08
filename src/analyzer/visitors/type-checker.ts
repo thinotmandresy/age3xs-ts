@@ -14,9 +14,12 @@ import {
   isIntLike,
   isFloatLike,
   isNumericLike,
+  isVectorLike,
+  isStringLike,
 } from "@/analyzer/types/utilities.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
+import { Configs } from "@/configs/configs.ts";
 import { SourceLocation } from "@/lexer/token.ts";
 import type {
   BinaryExpr,
@@ -75,6 +78,93 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
         });
       }
     }
+  }
+
+  private isLegacyEdition(): boolean {
+    return Configs.edition === "legacy";
+  }
+
+  private checkLegacyBinaryOperator(op: string, location: SourceLocation): boolean {
+    if (!this.isLegacyEdition()) {
+      return true;
+    }
+
+    const unsupportedOps = ["&", "|", "^", "<<", ">>"];
+    const unsupportedCompoundOps = ["+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="];
+
+    if (unsupportedOps.includes(op)) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Bitwise",
+        operator: op,
+      });
+      return false;
+    }
+
+    if (unsupportedCompoundOps.includes(op)) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Compound assignment",
+        operator: op,
+      });
+      return false;
+    }
+
+    return true;
+  }
+
+  private checkLegacyUnaryOperator(op: string, prefix: boolean, location: SourceLocation): boolean {
+    if (!this.isLegacyEdition()) {
+      return true;
+    }
+
+    if (op === "~") {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Bitwise",
+        operator: op,
+      });
+      return false;
+    }
+
+    if (op === "!") {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Unary",
+        operator: op,
+      });
+      return false;
+    }
+
+    if (op === "+" && prefix) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Unary",
+        operator: op,
+      });
+      return false;
+    }
+
+    if ((op === "++" || op === "--") && prefix) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Prefix",
+        operator: op,
+      });
+      return false;
+    }
+
+    return true;
+  }
+
+  private checkLegacyUnaryMinus(operand: UnaryExpr["operand"], location: SourceLocation): boolean {
+    if (!this.isLegacyEdition()) {
+      return true;
+    }
+
+    if (operand.kind !== "IntLiteral" && operand.kind !== "FloatLiteral") {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
+        operatorType: "Unary",
+        operator: "-",
+      });
+      return false;
+    }
+
+    return true;
   }
 
   override visitError(_node: ErrorNode): DataType | null {
@@ -297,6 +387,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitCallExpr(node: CallExpr): DataType | null {
+    if (this.isLegacyEdition() && node.callee.kind !== "Identifier") {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_NON_IDENTIFIER_CALLEE, node.callee.location, {});
+    }
+    
     this.visit(node.callee);
 
     for (const arg of node.args) {
@@ -334,6 +428,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitMemberExpr(node: MemberExpr): DataType | null {
+    if (this.isLegacyEdition()) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_MEMBER_ACCESS, node.location, {});
+    }
+    
     const objectType = this.visit(node.object);
 
     if (!objectType) {
@@ -384,6 +482,10 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitLambdaExpr(node: LambdaExpr): DataType | null {
+    if (this.isLegacyEdition()) {
+      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_LAMBDA, node.location, {});
+    }
+    
     for (const param of node.params) {
       this.visit(param);
     }
@@ -421,6 +523,8 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
 
   override visitBinaryExpr(node: BinaryExpr): DataType | null {
     const op = node.operator;
+
+    this.checkLegacyBinaryOperator(op, node.location);
 
     // Handle assignment operators
     const assignmentOps = ["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="];
@@ -563,25 +667,63 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     }
 
     if (["+", "-", "*", "/", "%"].includes(op)) {
+      if (op === "*") {
+        if (isNumericLike(leftType) && isVectorLike(rightType)) {
+          Diagnostics.report(ErrorCode.SEM_SCALAR_VECTOR_MULTIPLICATION_ORDER, node.location, {});
+          return null;
+        }
+        if (isVectorLike(leftType) && isVectorLike(rightType)) {
+          Diagnostics.report(ErrorCode.SEM_VECTOR_VECTOR_MULTIPLICATION, node.location, {});
+          return null;
+        }
+        if (isVectorLike(leftType) && isNumericLike(rightType)) {
+          return leftType;
+        }
+      }
+      
+      if (op === "/") {
+        if (isVectorLike(leftType) && isVectorLike(rightType)) {
+          Diagnostics.report(ErrorCode.SEM_VECTOR_VECTOR_DIVISION, node.location, {});
+          return null;
+        }
+        if (isVectorLike(leftType) && isNumericLike(rightType)) {
+          return leftType;
+        }
+      }
+      
       if (op === "+") {
-        if (leftType.kind === "primitive" && rightType.kind === "primitive") {
-          if (typesAreEqual(leftType, stringType) || typesAreEqual(rightType, stringType)) {
+        if (isStringLike(leftType) || isStringLike(rightType)) {
+          const otherType = isStringLike(leftType) ? rightType : leftType;
+          if (otherType.kind === "primitive" && dataTypeToString(otherType) !== "void") {
             return stringType;
           }
-          
-          if (isNumericLike(leftType) && isNumericLike(rightType)) {
-            if (isFloatLike(leftType) || isFloatLike(rightType)) {
-              return floatType;
-            }
-            return intType;
+          if (isVectorLike(otherType)) {
+            return stringType;
           }
-        } else if (isNumericLike(leftType) && isNumericLike(rightType)) {
+        }
+        
+        if (isNumericLike(leftType) && isNumericLike(rightType)) {
+          if (isFloatLike(leftType) || isFloatLike(rightType)) {
+            return floatType;
+          }
+          return intType;
+        }
+        
+        if (isVectorLike(leftType) && isVectorLike(rightType)) {
+          return leftType;
+        }
+      } else if (op === "-") {
+        if (isVectorLike(leftType) && isVectorLike(rightType)) {
+          return leftType;
+        }
+        if (isNumericLike(leftType) && isNumericLike(rightType)) {
           if (isFloatLike(leftType) || isFloatLike(rightType)) {
             return floatType;
           }
           return intType;
         }
       } else {
+        // Other arithmetic operators (*, /, % without special handling)
         if (isNumericLike(leftType) && isNumericLike(rightType)) {
           if (isFloatLike(leftType) || isFloatLike(rightType)) {
             return floatType;
@@ -602,13 +744,20 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitUnaryExpr(node: UnaryExpr): DataType | null {
+    const op = node.operator;
+    
+    if (op === "-") {
+      this.checkLegacyUnaryMinus(node.operand, node.location);
+    } else {
+      this.checkLegacyUnaryOperator(op, node.prefix, node.location);
+    }
+    
     const operandType = this.visit(node.operand);
 
     if (!operandType) {
       return null;
     }
 
-    const op = node.operator;
     const intType = lexemeToDataType("int");
     const floatType = lexemeToDataType("float");
     const boolType = lexemeToDataType("bool");

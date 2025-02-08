@@ -52,6 +52,14 @@ export enum ErrorCode {
   SEM_UNDEFINED_TYPE = "E40028",
   SEM_INVALID_REFERENCE = "E40029",
   SEM_FUNC_REF_SIGN_MISMATCH = "E40030",
+  SEM_LEGACY_UNSUPPORTED_OPERATOR = "E40031",
+  SEM_LEGACY_UNSUPPORTED_NON_IDENTIFIER_CALLEE = "E40032",
+  SEM_LEGACY_UNSUPPORTED_LAMBDA = "E40033",
+  SEM_LEGACY_UNSUPPORTED_MEMBER_ACCESS = "E40034",
+  SEM_LEGACY_UNSUPPORTED_ELEMENT_ACCESS = "E40035",
+  SEM_SCALAR_VECTOR_MULTIPLICATION_ORDER = "E40036",
+  SEM_VECTOR_VECTOR_MULTIPLICATION = "E40037",
+  SEM_VECTOR_VECTOR_DIVISION = "E40038",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -265,6 +273,46 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Argument {position} of function '{function}' expects function signature '{expected}', but got '{actual}'.",
     params: ["position", "function", "expected", "actual"],
+  },
+  [ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR]: {
+    severity: "error",
+    message: "{operatorType} operator '{operator}' is not supported in the legacy edition.",
+    params: ["operatorType", "operator"],
+  },
+  [ErrorCode.SEM_LEGACY_UNSUPPORTED_NON_IDENTIFIER_CALLEE]: {
+    severity: "error",
+    message: "Non-identifier callees are not supported in the legacy edition. The callee must be a simple identifier.",
+    params: [],
+  },
+  [ErrorCode.SEM_LEGACY_UNSUPPORTED_LAMBDA]: {
+    severity: "error",
+    message: "Lambda expressions are not supported in the legacy edition.",
+    params: [],
+  },
+  [ErrorCode.SEM_LEGACY_UNSUPPORTED_MEMBER_ACCESS]: {
+    severity: "error",
+    message: "Member access (.) is not supported in the legacy edition.",
+    params: [],
+  },
+  [ErrorCode.SEM_LEGACY_UNSUPPORTED_ELEMENT_ACCESS]: {
+    severity: "error",
+    message: "Element access ([]) is not supported in the legacy edition.",
+    params: [],
+  },
+  [ErrorCode.SEM_SCALAR_VECTOR_MULTIPLICATION_ORDER]: {
+    severity: "error",
+    message: "Vector multiplication requires the vector to be on the left-hand side: 'vector * number', not 'number * vector'.",
+    params: [],
+  },
+  [ErrorCode.SEM_VECTOR_VECTOR_MULTIPLICATION]: {
+    severity: "error",
+    message: "Vector-to-vector multiplication is not defined in the game and would produce unpredictable results.",
+    params: [],
+  },
+  [ErrorCode.SEM_VECTOR_VECTOR_DIVISION]: {
+    severity: "error",
+    message: "Vector-to-vector division is not defined in the game and would produce unpredictable results.",
+    params: [],
   },
 
   [ErrorCode.W_UNREACHABLE_CODE]: {
