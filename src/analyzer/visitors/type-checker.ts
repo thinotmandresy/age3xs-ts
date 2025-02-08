@@ -17,6 +17,7 @@ import {
 } from "@/analyzer/types/utilities.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
+import { SourceLocation } from "@/lexer/token.ts";
 import type {
   BinaryExpr,
   Block,
@@ -64,6 +65,18 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     return null;
   }
 
+  private validateTypeExists(typeLexeme: string, location: SourceLocation): void {
+    const dataType = lexemeToDataType(typeLexeme);
+    if (dataType.kind === "class") {
+      const symbol = this.currentScope?.lookup(typeLexeme);
+      if (!symbol || symbol.kind !== "class") {
+        Diagnostics.report(ErrorCode.SEM_UNDEFINED_TYPE, location, {
+          type: typeLexeme,
+        });
+      }
+    }
+  }
+
   override visitError(_node: ErrorNode): DataType | null {
     return null;
   }
@@ -88,6 +101,8 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitVarDef(node: VarDef): DataType | null {
+    this.validateTypeExists(node.type, node.location);
+
     if (node.initializer) {
       const initType = this.visit(node.initializer);
       const declaredType = lexemeToDataType(node.type);
@@ -113,6 +128,7 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     const prevReturnType = this.currentFunctionReturnType;
     
     this.currentScope = node.scope ?? null;
+    this.validateTypeExists(node.returnType, node.location);
     this.currentFunctionReturnType = lexemeToDataType(node.returnType);
 
     for (const param of node.params) {
@@ -126,6 +142,8 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
   }
 
   override visitParam(node: Param): DataType | null {
+    this.validateTypeExists(node.type, node.location);
+
     if (node.defaultValue) {
       const defaultType = this.visit(node.defaultValue);
       const paramType = lexemeToDataType(node.type);

@@ -49,6 +49,9 @@ export enum ErrorCode {
   SEM_INVALID_CONST_INITIALIZER = "E40025",
   SEM_MISSING_MAIN = "E40026",
   SEM_CONFLICTING_RULE_ATTRIBUTES = "E40027",
+  SEM_UNDEFINED_TYPE = "E40028",
+  SEM_INVALID_REFERENCE = "E40029",
+  SEM_FUNC_REF_SIGN_MISMATCH = "E40030",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -247,6 +250,21 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Rule '{name}' has both 'active' and 'inactive' attributes. Only one may be specified.",
     params: ["name"],
+  },
+  [ErrorCode.SEM_UNDEFINED_TYPE]: {
+    severity: "error",
+    message: "Undefined type '{type}'.",
+    params: ["type"],
+  },
+  [ErrorCode.SEM_INVALID_REFERENCE]: {
+    severity: "error",
+    message: "Argument {position} of function '{function}' expects reference to {expectedKind}, but '{name}' is a {actualKind}.",
+    params: ["position", "function", "expectedKind", "name", "actualKind"],
+  },
+  [ErrorCode.SEM_FUNC_REF_SIGN_MISMATCH]: {
+    severity: "error",
+    message: "Argument {position} of function '{function}' expects function signature '{expected}', but got '{actual}'.",
+    params: ["position", "function", "expected", "actual"],
   },
 
   [ErrorCode.W_UNREACHABLE_CODE]: {
