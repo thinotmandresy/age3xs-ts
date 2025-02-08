@@ -1,4 +1,5 @@
 import { BaseVisitor } from "@/analyzer/visitors/base_visitor.ts";
+import { SymbolTable } from "@/analyzer/symbol.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import { PrimitiveType } from "@/analyzer/types/definitions.ts";
@@ -47,6 +48,7 @@ interface ContextState {
 }
 
 export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
+  private currentScope: SymbolTable | null = null;
   private context: ContextState = {
     inLoop: false,
     inSwitch: false,
@@ -79,6 +81,7 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
   }
 
   override visitProgram(node: Program): ExecutionState {
+    this.currentScope = node.scope ?? null;
     for (const stmt of node.stmts) {
       this.visit(stmt);
     }
@@ -112,9 +115,11 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
 
   override visitFuncDef(node: FuncDef): ExecutionState {
     const prevContext = { ...this.context };
+    const prevScope = this.currentScope;
     this.context.inFunction = true;
     this.context.functionName = node.name;
     this.context.functionReturnType = node.returnType;
+    this.currentScope = node.scope ?? null;
 
     const bodyState = this.visit(node.body);
 
@@ -130,18 +135,22 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
       });
     }
 
+    this.currentScope = prevScope;
     this.context = prevContext;
     return "normal";
   }
 
   override visitRuleDef(node: RuleDef): ExecutionState {
     const prevContext = { ...this.context };
+    const prevScope = this.currentScope;
     this.context.inFunction = true;
     this.context.functionName = node.name;
     this.context.functionReturnType = "void";
+    this.currentScope = node.scope ?? null;
 
     this.visit(node.body);
 
+    this.currentScope = prevScope;
     this.context = prevContext;
     return "normal";
   }
@@ -285,12 +294,36 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
     return "normal";
   }
 
-  override visitLabel(_node: Label): ExecutionState {
+  override visitLabel(node: Label): ExecutionState {
+    if (!this.currentScope || this.currentScope.parent === null) {
+      Diagnostics.report(ErrorCode.SEM_LABEL_AT_TOP_LEVEL, node.location, {
+        name: node.name,
+      });
+    }
     return "normal";
   }
 
-  override visitGotoStmt(_node: GotoStmt): ExecutionState {
-    return "normal";
+  override visitGotoStmt(node: GotoStmt): ExecutionState {
+    if (!this.currentScope || this.currentScope.parent === null) {
+      Diagnostics.report(ErrorCode.SEM_GOTO_AT_TOP_LEVEL, node.location, {
+        label: node.label,
+      });
+      return "normal";
+    }
+
+    const symbol = this.currentScope.lookup(node.label);
+    if (!symbol) {
+      Diagnostics.report(ErrorCode.SEM_UNDEFINED_LABEL, node.location, {
+        label: node.label,
+      });
+    } else if (symbol.kind !== "label") {
+      Diagnostics.report(ErrorCode.SEM_NOT_A_LABEL, node.location, {
+        name: node.label,
+        kind: symbol.kind,
+      });
+    }
+
+    return "returns";
   }
 
   override visitBreak(node: Break): ExecutionState {

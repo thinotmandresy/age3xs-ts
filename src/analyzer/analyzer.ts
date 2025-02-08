@@ -1,6 +1,5 @@
 import { ScopeBinder } from "./visitors/scope-binder.ts";
 import { CallChainChecker } from "./visitors/call-chain-checker.ts";
-import { GotoChecker } from "./visitors/goto-checker.ts";
 import { CallChecker } from "./visitors/call-checker.ts";
 import { TypeChecker } from "./visitors/type-checker.ts";
 import { ControlFlowChecker } from "./visitors/control-flow-checker.ts";
@@ -19,9 +18,6 @@ export class Analyzer {
 
     const callChainChecker = new CallChainChecker();
     callChainChecker.visit(ast);
-
-    const gotoChecker = new GotoChecker();
-    gotoChecker.visit(ast);
 
     const callChecker = new CallChecker();
     callChecker.visit(ast);
