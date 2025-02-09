@@ -49,9 +49,14 @@ export class Parser {
         }
 
         constants.push({ type, name: name.value, value });
+      } else if (next?.type === TokenType.Semicolon) {
+        this.advance();
+        
+        const defaultValue: LiteralValueNode = { kind: "number", value: "0" };
+        constants.push({ type, name: name.value, value: defaultValue });
       } else {
         throw new Error(
-          `Expected '(' or '=' after identifier '${name.value}' at position ${name.position}`
+          `Expected '(', '=' or ';' after identifier '${name.value}' at position ${name.position}`
         );
       }
     }
