@@ -71,6 +71,7 @@ const KEYWORDS: { [key: string]: TokenType } = {
   int: TokenType.PRIMITIVE,
   float: TokenType.PRIMITIVE,
   string: TokenType.PRIMITIVE,
+  vector: TokenType.PRIMITIVE,
 
   rule: TokenType.RULE,
   active: TokenType.RULE_ATTRIBUTE,
