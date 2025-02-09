@@ -48,8 +48,8 @@ async function loadBuiltins(edition?: Edition, scriptType?: ScriptType): Promise
   try {
     const module = await import(`./${ed}/${st}.ts`);
     return new BuiltinDefinitionParser(module.BUILTINS).generate();
-  } catch {
-    console.warn(`Builtin definitions not found for ${ed}/${st}, using empty set`);
+  } catch (error) {
+    console.error(`Error loading builtin definitions for ${ed}/${st}:`, error);
     return { functions: [], constants: [] };
   }
 }
