@@ -1,6 +1,31 @@
 // Legacy RM script builtins
 
 export const BUILTINS = `
+vector cInvalidVector;
+vector cOriginVector;
+
+// Player count constants
+int cNumberPlayers;
+int cNumberTeams;
+int cNumberNonGaiaPlayers;
+
+// Connection type constants
+int cConnectAreas = 0;
+int cConnectPlayers = 1;
+int cConnectAllies = 2;
+int cConnectEnemies = 3;
+
+// Elevation type constants
+int cElevNormal = 0;
+int cElevTurbulence = 1;
+int cElevFractalSum = 2;
+
+// Cluster type constants
+int cClusterLand = 0;
+int cClusterWater = 1;
+int cClusterShallowWater = 2;
+int cClusterEverywhere = 3;
+
 // Creates a sized and named integer array, returning an arrayID.
 array<int> xsArrayCreateInt(int size, int defaultValue, string name);
 
@@ -124,6 +149,9 @@ void rmEchoWarning(string echoString);
 // Random map echo.
 void rmEchoError(string echoString);
 
+// Random map echo.
+void rmEchoInfo(string echoString);
+
 // Returns a random float between min and max.
 float rmRandFloat(float min, float max);
 
@@ -210,6 +238,9 @@ float rmDegreesToRadians(float degrees);
 
 // Converts a distance in meters to a number of tiles.
 int rmMetersToTiles(float meters);
+
+// Converts a number of tiles to meters.
+float rmTilesToMeters(int tiles);
 
 // Converts meters into a fraction of the map in the x direction.
 float rmXMetersToFraction(float meters);
@@ -418,6 +449,9 @@ void rmTerrainInitialize(string baseTerrain, float height);
 
 // Fill map corners with blackmap.
 void rmFillMapCorners();
+
+// Sets the lighting set for the map.
+void rmSetLightingSet(string lightingSet);
 
 //  applies a lighting set fade.
 void rmDoLightingFade(string lightSetName, float fadeTime);
@@ -897,5 +931,8 @@ void rmSetNuggetDifficulty(int minLevel, int maxLevel);
 
 // Sets whether or not to reveal oceans.
 void rmSetOceanReveal(bool a);
+
+// Enables or disables local water.
+void rmEnableLocalWater(bool enable);
 
 `;
