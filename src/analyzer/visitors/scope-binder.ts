@@ -13,6 +13,7 @@ import { lexemeToDataType } from "@/analyzer/types/utilities.ts";
 import { Diagnostics } from "@/diagnostics/diagnostics.ts";
 import { ErrorCode } from "@/diagnostics/errors.ts";
 import type {
+  BinaryExpr,
   Block,
   BoolLiteral,
   Break,
@@ -21,6 +22,7 @@ import type {
   Continue,
   ErrorNode,
   FloatLiteral,
+  ForStmt,
   FuncDef,
   GotoStmt,
   Identifier,
@@ -200,6 +202,32 @@ export class ScopeBinder extends BaseVisitor<void> {
     this.visit(node.body);
 
     this.currentScope = prevScope;
+  }
+
+  override visitForStmt(node: ForStmt): void {
+    // For legacy for loops, implicitly declare the counter variable if it doesn't already exist
+    if (node.isLegacy && node.init) {
+      const binaryExpr = node.init as BinaryExpr;
+      if (binaryExpr.operator === "=" && binaryExpr.left.kind === "Identifier") {
+        const identifier = binaryExpr.left as Identifier;
+        const existing = this.currentScope.lookup(identifier.name);
+
+        if (!existing) {
+          const symbol: VariableSymbol = {
+            kind: "variable",
+            name: identifier.name,
+            modifiers: [],
+            type: lexemeToDataType("int"),
+            location: identifier.location,
+            id: 0,
+          };
+          this.currentScope.define(symbol);
+        }
+      }
+    }
+
+    // Visit the for loop components using the base implementation
+    super.visitForStmt(node);
   }
 
   override visitLabel(node: Label): void {

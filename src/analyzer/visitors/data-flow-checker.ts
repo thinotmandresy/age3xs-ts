@@ -57,6 +57,7 @@ export class DataFlowChecker extends BaseVisitor<void> {
   private usageMap: Map<string, VariableUsage> = new Map();
   private scopeStack: Map<string, VariableUsage>[] = [];
   private visitContext: VisitContext = "read";
+  private legacyForLoopCounters: string[] = [];
 
   constructor() {
     super();
@@ -185,6 +186,13 @@ export class DataFlowChecker extends BaseVisitor<void> {
           name,
         });
       }
+
+      if (this.legacyForLoopCounters.includes(name)) {
+        Diagnostics.report(ErrorCode.SEM_ASSIGNMENT_TO_LOOP_COUNTER, location, {
+          name,
+        });
+      }
+      
       usage.writes.push(location);
       usage.isInitialized = true;
     }
@@ -342,6 +350,22 @@ export class DataFlowChecker extends BaseVisitor<void> {
   }
 
   override visitForStmt(node: ForStmt): void {
+    // For legacy for loops, implicitly declare the counter variable if it doesn't already exist
+    let counterName: string | null = null;
+    if (node.isLegacy && node.init && node.init.kind === "BinaryExpr") {
+      const binaryExpr = node.init as BinaryExpr;
+      if (binaryExpr.operator === "=" && binaryExpr.left.kind === "Identifier") {
+        counterName = (binaryExpr.left as Identifier).name;
+        const identifier = binaryExpr.left as Identifier;
+        
+        if (!this.findUsage(counterName)) {
+          this.declareVariable(counterName, identifier.location, {
+            isInitialized: true,
+          });
+        }
+      }
+    }
+
     if (node.init) {
       this.visit(node.init);
     }
@@ -355,7 +379,15 @@ export class DataFlowChecker extends BaseVisitor<void> {
       this.visit(node.update);
     }
 
+    if (counterName) {
+      this.legacyForLoopCounters.push(counterName);
+    }
+
     this.visit(node.body);
+
+    if (counterName) {
+      this.legacyForLoopCounters.pop();
+    }
   }
 
   override visitWhileStmt(node: WhileStmt): void {
