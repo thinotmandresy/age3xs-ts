@@ -125,6 +125,10 @@ export function typesAreCompatible(source: DataType, target: DataType): boolean 
     if (sourceName === "int" && targetName === "float") {
       return true;
     }
+    
+    if (sourceName === "float" && targetName === "int") {
+      return true;
+    }
   }
   
   if (source.kind === "handle" && target.kind === "primitive") {
