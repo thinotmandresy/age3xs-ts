@@ -24,10 +24,20 @@ process!
 
 ## Usage
 
+> For a full list of features and the development roadmap, check out the
+> [Age3XS Roadmap page](ROADMAP.md).
+
 The project is still in early development, but it's at a useful stage already.
 To use the linter, you first need to install [Deno](https://deno.land/).
 
-After installing Deno, you can lint your script with the following command:
+Then, clone this repository:
+
+```bash
+git clone https://github.com/thinotmandresy/age3xs-ts.git
+cd age3xs-ts
+```
+
+After that, you can lint your script with the following command:
 
 ```bash
 deno task run [options] "path/to/your/script.xs"
@@ -64,16 +74,6 @@ to the code.
 > [!NOTE]
 > Much to my regret, the project is largely undocumented as I did not plan to
 > share it initially. I will try to document it progressively.
-
-## Roadmap
-
-- [x] Basic syntax checking
-- [x] Stricter type checking
-- [ ] Built-in functions and constants
-- [ ] Edition-specific checks
-- [ ] Better error messages
-- [ ] Deeper analysis (e.g., rule states, AIPlan guards, etc.)
-- [ ] Support for UHC/UPL-injected built-ins
 
 ## Acknowledgements
 
