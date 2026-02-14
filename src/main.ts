@@ -47,18 +47,26 @@ const warnings = Diagnostics.getWarnings();
 
 for (const diagnostic of errors) {
   const { location, message, code } = diagnostic;
-  console.error(`\x1b[31merror[${code}]\x1b[0m: ${message}`);
-  console.error(`    ${location.file}:${location.line}:${location.column}`);
+  const locationStr = `${location.file}:${location.line}:${location.column}`;
+  console.error(`\x1b[41m\x1b[37m ERROR ${code} \x1b[0m \x1b[34m${locationStr}\x1b[0m`);
+  console.error(`\x1b[31m|\x1b[0m`);
+  console.error(`\x1b[31m|\x1b[0m    ${message}`);
+  console.error(`\x1b[31m|\x1b[0m`);
+  console.error();
 }
 
 for (const diagnostic of warnings) {
   const { location, message, code } = diagnostic;
-  console.error(`\x1b[33mwarning[${code}]\x1b[0m: ${message}`);
-  console.error(`    ${location.file}:${location.line}:${location.column}`);
+  const locationStr = `${location.file}:${location.line}:${location.column}`;
+  console.error(`\x1b[43m\x1b[30m WARNING ${code} \x1b[0m \x1b[34m${locationStr}\x1b[0m`);
+  console.error(`\x1b[33m|\x1b[0m`);
+  console.error(`\x1b[33m|\x1b[0m    ${message}`);
+  console.error(`\x1b[33m|\x1b[0m`);
+  console.error();
 }
 
 if (errors.length > 0) {
-  console.error(`\n\x1b[31mCompilation failed\x1b[0m with ${errors.length} error(s)`);
+  console.error(`\x1b[41m\x1b[37m FAILED \x1b[0m ${errors.length} error(s)`);
   Deno.exit(1);
 }
 
