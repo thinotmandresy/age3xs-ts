@@ -100,8 +100,7 @@ export class Transformer {
           return {
             kind: "reference",
             target: {
-              kind: "symbol",
-              symbolKind: "function",
+              kind: "function-signature",
               params: (node as RefFunctionTypeNode).params.map(p => this.transformType(p)),
               returnType: this.transformType((node as RefFunctionTypeNode).returnType),
             },

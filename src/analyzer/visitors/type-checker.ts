@@ -54,7 +54,14 @@ import type {
   VarDef,
   WhileStmt,
 } from "@/parser/ast.ts";
-import { DataType, ClassType } from "@/analyzer/types/definitions.ts";
+import { DataType, ClassType, ReferenceType } from "@/analyzer/types/definitions.ts";
+
+function functionSignatureToString(params: DataType[], returnType: DataType): string {
+  const paramSignature = params.length === 0
+    ? "void"
+    : params.map(dataTypeToString).join(", ");
+  return `${dataTypeToString(returnType)}(${paramSignature})`;
+}
 
 export class TypeChecker extends BaseVisitor<DataType | null> {
   private currentScope: SymbolTable | null = null;
@@ -407,11 +414,75 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
         const argCount = node.args.length;
 
         for (let i = 0; i < Math.min(argCount, paramCount); i++) {
-          const argType = this.visit(node.args[i]);
+          const arg = node.args[i];
+          const argType = this.visit(arg);
           const paramType = funcSymbol.parameters[i].type;
+          const referenceType = paramType.kind === "reference"
+            ? paramType as ReferenceType
+            : null;
+
+          if (arg.kind === "StringLiteral" && referenceType) {
+            const target = referenceType.target;
+            if (target.kind === "function-signature") {
+              const handlerName = arg.value;
+              const handler = this.currentScope?.lookup(handlerName);
+
+              if (!handler) {
+                Diagnostics.report(
+                  ErrorCode.SEM_UNDEFINED_FUNCTION,
+                  arg.location,
+                  {
+                    name: handlerName,
+                  },
+                );
+              } else if (handler.kind !== "function") {
+                Diagnostics.report(
+                  ErrorCode.SEM_INVALID_REFERENCE,
+                  arg.location,
+                  {
+                    position: (i + 1).toString(),
+                    function: symbol.name,
+                    expectedKind: "function",
+                    name: handlerName,
+                    actualKind: handler.kind,
+                  },
+                );
+              } else if (handler.kind === "function") {
+                const functionHandler = handler as FunctionSymbol;
+                const actualType: ReferenceType = {
+                  kind: "reference",
+                  target: {
+                    kind: "function-signature",
+                    params: functionHandler.parameters.map((parameter) => parameter.type),
+                    returnType: functionHandler.returnType,
+                  },
+                };
+                if (
+                  !typesAreEqual(referenceType, actualType)
+                ) {
+                  Diagnostics.report(
+                    ErrorCode.SEM_FUNC_REF_SIGN_MISMATCH,
+                    arg.location,
+                    {
+                      position: (i + 1).toString(),
+                      function: symbol.name,
+                      expected: functionSignatureToString(
+                        target.params,
+                        target.returnType,
+                      ),
+                      actual: functionSignatureToString(
+                        functionHandler.parameters.map((parameter) => parameter.type),
+                        functionHandler.returnType,
+                      ),
+                    },
+                  );
+                }
+              }
+            }
+          }
 
           if (argType && !typesAreCompatible(argType, paramType)) {
-            Diagnostics.report(ErrorCode.SEM_ARGUMENT_TYPE_MISMATCH, node.args[i].location, {
+            Diagnostics.report(ErrorCode.SEM_ARGUMENT_TYPE_MISMATCH, arg.location, {
               position: (i + 1).toString(),
               name: symbol.name,
               expected: dataTypeToString(paramType),

@@ -61,6 +61,7 @@ export enum ErrorCode {
   SEM_SCALAR_VECTOR_MULTIPLICATION_ORDER = "E40037",
   SEM_VECTOR_VECTOR_MULTIPLICATION = "E40038",
   SEM_VECTOR_VECTOR_DIVISION = "E40039",
+  SEM_UNDEFINED_FUNCTION = "E40040",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -279,6 +280,11 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Argument {position} of function '{function}' expects function signature '{expected}', but got '{actual}'.",
     params: ["position", "function", "expected", "actual"],
+  },
+  [ErrorCode.SEM_UNDEFINED_FUNCTION]: {
+    severity: "error",
+    message: "Could not find any function named '{name}'.",
+    params: ["name"],
   },
   [ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR]: {
     severity: "error",
