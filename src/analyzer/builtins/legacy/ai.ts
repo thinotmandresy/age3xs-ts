@@ -1165,7 +1165,7 @@ vector aiCommsGetTargetLocation(int sentenceID);
 void aiCommsSendReply(int sentenceID, int responseID);
 
 // Sets the handler for given type of event.
-bool aiSetHandler(string handlerFunctionName, int type);
+// bool aiSetHandler(string handlerFunctionName, int type);
 
 // Does a lightweight (no plan) move tasking of the given unit to the given location.
 bool aiTaskUnitMove(int unitID, vector position);
