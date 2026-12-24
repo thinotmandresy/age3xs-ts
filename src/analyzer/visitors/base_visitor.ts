@@ -212,69 +212,69 @@ export abstract class BaseVisitor<T> implements Visitor<T> {
   visit(node: Stmt): T {
     switch (node.kind) {
       case "Error":
-        return this.visitError(node as ErrorNode);
+        return this.visitError(node);
       case "Program":
-        return this.visitProgram(node as Program);
+        return this.visitProgram(node);
       case "Include":
-        return this.visitInclude(node as Include);
+        return this.visitInclude(node);
       case "Block":
-        return this.visitBlock(node as Block);
+        return this.visitBlock(node);
       case "RuleDef":
-        return this.visitRuleDef(node as RuleDef);
+        return this.visitRuleDef(node);
       case "VarDef":
-        return this.visitVarDef(node as VarDef);
+        return this.visitVarDef(node);
       case "FuncDef":
-        return this.visitFuncDef(node as FuncDef);
+        return this.visitFuncDef(node);
       case "Param":
-        return this.visitParam(node as Param);
+        return this.visitParam(node);
       case "ClassDef":
-        return this.visitClassDef(node as ClassDef);
+        return this.visitClassDef(node);
       case "IfStmt":
-        return this.visitIfStmt(node as IfStmt);
+        return this.visitIfStmt(node);
       case "SwitchStmt":
-        return this.visitSwitchStmt(node as SwitchStmt);
+        return this.visitSwitchStmt(node);
       case "CaseClause":
-        return this.visitCaseClause(node as CaseClause);
+        return this.visitCaseClause(node);
       case "ForStmt":
-        return this.visitForStmt(node as ForStmt);
+        return this.visitForStmt(node);
       case "WhileStmt":
-        return this.visitWhileStmt(node as WhileStmt);
+        return this.visitWhileStmt(node);
       case "Label":
-        return this.visitLabel(node as Label);
+        return this.visitLabel(node);
       case "GotoStmt":
-        return this.visitGotoStmt(node as GotoStmt);
+        return this.visitGotoStmt(node);
       case "Break":
-        return this.visitBreak(node as Break);
+        return this.visitBreak(node);
       case "Continue":
-        return this.visitContinue(node as Continue);
+        return this.visitContinue(node);
       case "Return":
-        return this.visitReturn(node as Return);
+        return this.visitReturn(node);
       case "Breakpoint":
-        return this.visitBreakpoint(node as Breakpoint);
+        return this.visitBreakpoint(node);
       case "BinaryExpr":
-        return this.visitBinaryExpr(node as BinaryExpr);
+        return this.visitBinaryExpr(node);
       case "UnaryExpr":
-        return this.visitUnaryExpr(node as UnaryExpr);
+        return this.visitUnaryExpr(node);
       case "TernaryExpr":
-        return this.visitTernaryExpr(node as TernaryExpr);
+        return this.visitTernaryExpr(node);
       case "CallExpr":
-        return this.visitCallExpr(node as CallExpr);
+        return this.visitCallExpr(node);
       case "MemberExpr":
-        return this.visitMemberExpr(node as MemberExpr);
+        return this.visitMemberExpr(node);
       case "LambdaExpr":
-        return this.visitLambdaExpr(node as LambdaExpr);
+        return this.visitLambdaExpr(node);
       case "Identifier":
-        return this.visitIdentifier(node as Identifier);
+        return this.visitIdentifier(node);
       case "BoolLiteral":
-        return this.visitBoolLiteral(node as BoolLiteral);
+        return this.visitBoolLiteral(node);
       case "IntLiteral":
-        return this.visitIntLiteral(node as IntLiteral);
+        return this.visitIntLiteral(node);
       case "FloatLiteral":
-        return this.visitFloatLiteral(node as FloatLiteral);
+        return this.visitFloatLiteral(node);
       case "StringLiteral":
-        return this.visitStringLiteral(node as StringLiteral);
+        return this.visitStringLiteral(node);
       case "ExprStmt":
-        return this.visitExprStmt(node as ExprStmt);
+        return this.visitExprStmt(node);
     }
   }
 
