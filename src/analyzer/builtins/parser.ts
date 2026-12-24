@@ -183,7 +183,13 @@ export class Parser {
 
     const params: ASTNode[] = [];
 
-    if (this.peek()?.type !== TokenType.RParen) {
+    if (
+      this.peek()?.type === TokenType.Identifier &&
+      this.peek()?.value === "void" &&
+      this.peek(1)?.type === TokenType.RParen
+    ) {
+      this.advance();
+    } else if (this.peek()?.type !== TokenType.RParen) {
       while (true) {
         params.push(this.parseType());
 
@@ -226,8 +232,8 @@ export class Parser {
     return token;
   }
 
-  private peek(): Token | null {
-    return this.tokens[this.pos] ?? null;
+  private peek(ahead = 0): Token | null {
+    return this.tokens[this.pos + ahead] ?? null;
   }
 
   private advance(): void {

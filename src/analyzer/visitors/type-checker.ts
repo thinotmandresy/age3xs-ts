@@ -423,6 +423,31 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
 
           if (arg.kind === "StringLiteral" && referenceType) {
             const target = referenceType.target;
+            if (target.kind === "symbol" && target.symbolKind === "rule") {
+              const ruleName = arg.value;
+              const rule = this.currentScope?.lookup(ruleName);
+
+              if (!rule) {
+                Diagnostics.report(
+                  ErrorCode.SEM_UNDEFINED_RULE,
+                  arg.location,
+                  { name: ruleName },
+                );
+              } else if (rule.kind !== "rule") {
+                Diagnostics.report(
+                  ErrorCode.SEM_INVALID_REFERENCE,
+                  arg.location,
+                  {
+                    position: (i + 1).toString(),
+                    function: symbol.name,
+                    expectedKind: "rule",
+                    name: ruleName,
+                    actualKind: rule.kind,
+                  },
+                );
+              }
+            }
+
             if (target.kind === "function-signature") {
               const handlerName = arg.value;
               const handler = this.currentScope?.lookup(handlerName);

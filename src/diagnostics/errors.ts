@@ -62,6 +62,7 @@ export enum ErrorCode {
   SEM_VECTOR_VECTOR_MULTIPLICATION = "E40038",
   SEM_VECTOR_VECTOR_DIVISION = "E40039",
   SEM_UNDEFINED_FUNCTION = "E40040",
+  SEM_UNDEFINED_RULE = "E40041",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -284,6 +285,11 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   [ErrorCode.SEM_UNDEFINED_FUNCTION]: {
     severity: "error",
     message: "Could not find any function named '{name}'.",
+    params: ["name"],
+  },
+  [ErrorCode.SEM_UNDEFINED_RULE]: {
+    severity: "error",
+    message: "Could not find any rule named '{name}'.",
     params: ["name"],
   },
   [ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR]: {
