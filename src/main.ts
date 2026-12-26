@@ -17,15 +17,15 @@ Required:
   "path/to/script.xs"           The .xs script file you want to lint
 
 Options:
-  --config="path/to/config.cfg"       Path to configuration file
+  -c, --config="path/to/config.cfg"       Path to configuration file
 
   If specified, the following options will override the corresponding settings in the configuration file:
 
-  --edition=legacy|definitive
-  --script-type=rm|tr|ai
-  --policy=strict|moderate|lenient
-  --ai-dump-path="AoE3 Improvement Mod\\AIM"  Folder under Documents\\My Games containing Age3AI*.dmp.txt
-  --disable-warning=warning_code1,warning_code2,...
+  -e, --edition=legacy|definitive
+  -t, --script-type=rm|tr|ai
+  -p, --policy=strict|moderate|lenient
+  -a, --ai-dump-path="AoE3 Improvement Mod\\AIM"  Folder under Documents\\My Games containing Age3AI*.dmp.txt
+  -w, --disable-warning=warning_code1,warning_code2,...
 `);
   Deno.exit(1);
 }

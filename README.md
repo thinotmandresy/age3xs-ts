@@ -49,18 +49,22 @@ deno task run [options] "path/to/your/script.xs"
 
 ### Options
 
-- `--edition=<edition>`: `definitive` (default) or `legacy` (for the 2007 edition).
-- `--script-type=<type>`: `rm` for random maps (default), `tr` for triggers, `ai` for AI scripts.
-- `--policy=<policy>`:
+- `-c, --config=<path>`: Path to a configuration file.
+- `-e, --edition=<edition>`: `definitive` (default) or `legacy` (for the 2007
+  edition).
+- `-t, --script-type=<type>`: `rm` for random maps (default), `tr` for triggers,
+  `ai` for AI scripts.
+- `-p, --policy=<policy>`:
   - `strict` (default): considers all warnings as errors.
   - `moderate`: shows warnings but doesn't treat them as errors.
   - `lenient`: ignores warnings.
-- `--ai-dump-path=<path>`: Optional folder path relative to
-  `%USERPROFILE%\Documents\My Games` containing an `Age3AI*.dmp.txt` dump.
-  For example, `--ai-dump-path="Age of Empires 3\AI3"`. For AI scripts,
-  runtime variables and syscall functions from the dump are added as built-ins
-  if they are not already defined for the selected edition and script type.
-  The CLI option overrides `ai-dump-path` in `age3xs.cfg`.
+- `-a, --ai-dump-path=<path>`: Optional folder path relative to
+  `%USERPROFILE%\Documents\My Games` containing an `Age3AI*.dmp.txt` dump. For
+  example, `--ai-dump-path="Age of Empires 3\AI3"`. For AI scripts, runtime
+  variables and syscall functions from the dump are added as built-ins if they
+  are not already defined for the selected edition and script type. The CLI
+  option overrides `ai-dump-path` in `age3xs.cfg`.
+- `-w, --disable-warning=<codes>`: Comma-separated warning codes to disable.
 
 You can also set the path in `age3xs.cfg`:
 
@@ -73,7 +77,7 @@ ai-dump-path=AoE3 Improvement Mod\AIM
 Lint a random map script for the legacy edition:
 
 ```bash
-deno task run --edition=legacy --script-type=rm "RM3/amazonia.xs"
+deno task run -e legacy -t rm "RM3/amazonia.xs"
 ```
 
 ## Development
