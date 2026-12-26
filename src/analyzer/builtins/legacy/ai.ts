@@ -752,6 +752,7 @@ float xsVectorLength(vector v);
 vector xsVectorNormalize(vector v);
 
 // Sets an AI handler for events.
+// bool aiSetHandler(string handlerFunctionName, int type);s
 void aiSetHandler(ref<function(int) -> void> handler, int handlerType);
 
 // Returns the current context player ID.
@@ -1093,7 +1094,8 @@ bool aiPlanSetUnitStance(int planID, int stance);
 bool aiPlanSetRequiresAllNeedUnits(int planID, bool rANU);
 
 // Sets event handler function for the given plan and event.
-bool aiPlanSetEventHandler(int planID, int eventType, string handlerName);
+// bool aiPlanSetEventHandler(int planID, int eventType, string handlerName);
+bool aiPlanSetEventHandler(int planID, int eventType, ref<function(int) -> void> handler);
 
 // Sets the escrow for the plan.
 bool aiPlanSetEscrowID(int planID, int escrowID);
@@ -1141,7 +1143,8 @@ int aiCommsSendStatement(int targetPlayerID, int promptType);
 int aiCommsSendStatementWithVector(int targetPlayerID, int promptType, vector v);
 
 // Sets the handler for the communications system (invalid name unsets the handler).
-bool aiCommsSetEventHandler(string handlerFunctionName);
+// bool aiCommsSetEventHandler(string handlerFunctionName);
+bool aiCommsSetEventHandler(ref<function(int) -> void> handler);
 
 // get sending player for specified sentence.
 int aiCommsGetSendingPlayer(int sentenceID);
@@ -1163,9 +1166,6 @@ vector aiCommsGetTargetLocation(int sentenceID);
 
 // send a reply to a sentence.
 void aiCommsSendReply(int sentenceID, int responseID);
-
-// Sets the handler for given type of event.
-// bool aiSetHandler(string handlerFunctionName, int type);
 
 // Does a lightweight (no plan) move tasking of the given unit to the given location.
 bool aiTaskUnitMove(int unitID, vector position);
@@ -1978,7 +1978,8 @@ bool kbBuildingPlacementResetResults();
 bool kbBuildingPlacementSelect(int id);
 
 // Sets event handler function for the current BP and event.
-bool kbBuildingPlacementSetEventHandler(int eventType, string handlerName);
+// bool kbBuildingPlacementSetEventHandler(int eventType, string handlerName);
+bool kbBuildingPlacementSetEventHandler(int eventType, ref<function(int) -> void> handler);
 
 // Sets the building type for the current building placement.
 bool kbBuildingPlacementSetBuildingType(int buildingTypeID);
