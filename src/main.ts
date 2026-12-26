@@ -24,6 +24,7 @@ Options:
   --edition=legacy|definitive
   --script-type=rm|tr|ai
   --policy=strict|moderate|lenient
+  --ai-dump-path="AoE3 Improvement Mod\\AIM"  Folder under Documents\\My Games containing Age3AI*.dmp.txt
   --disable-warning=warning_code1,warning_code2,...
 `);
   Deno.exit(1);

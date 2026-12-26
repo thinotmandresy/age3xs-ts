@@ -5,6 +5,7 @@ export interface ConfigOverrides {
   scriptType?: ScriptType;
   policy?: Policy;
   disabledWarnings?: string[];
+  aiDumpPath?: string;
 }
 
 interface CLIArgs {
@@ -50,6 +51,11 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
             disabledWarnings.push(value);
           }
           break;
+        case "ai-dump-path":
+          if (value) {
+            configOverrides.aiDumpPath = value;
+          }
+          break;
       }
     } else if (arg === "--config" && i + 1 < args.length) {
       configPath = args[i + 1];
@@ -77,6 +83,9 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
       if (value) {
         disabledWarnings.push(value);
       }
+      i++;
+    } else if (arg === "--ai-dump-path" && i + 1 < args.length) {
+      configOverrides.aiDumpPath = args[i + 1];
       i++;
     } else if (!scriptPath && !arg.startsWith("--")) {
       scriptPath = arg;

@@ -55,6 +55,18 @@ deno task run [options] "path/to/your/script.xs"
   - `strict` (default): considers all warnings as errors.
   - `moderate`: shows warnings but doesn't treat them as errors.
   - `lenient`: ignores warnings.
+- `--ai-dump-path=<path>`: Optional folder path relative to
+  `%USERPROFILE%\Documents\My Games` containing an `Age3AI*.dmp.txt` dump.
+  For example, `--ai-dump-path="Age of Empires 3\AI3"`. For AI scripts,
+  runtime variables and syscall functions from the dump are added as built-ins
+  if they are not already defined for the selected edition and script type.
+  The CLI option overrides `ai-dump-path` in `age3xs.cfg`.
+
+You can also set the path in `age3xs.cfg`:
+
+```ini
+ai-dump-path=AoE3 Improvement Mod\AIM
+```
 
 ### Examples
 

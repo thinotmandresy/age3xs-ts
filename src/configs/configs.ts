@@ -11,6 +11,7 @@ export interface Config {
   scriptType: ScriptType;
   policy: Policy;
   disabledWarnings: string[];
+  aiDumpPath?: string;
 }
 
 export class Configs {
@@ -35,7 +36,7 @@ export class Configs {
     }
     const loadedConfig = Configs.loadAndParse(configPath, scriptDir);
     const finalConfig = overrides ? { ...loadedConfig, ...overrides } : loadedConfig;
-    
+
     // Merge disabled warnings arrays if both exist
     if (overrides?.disabledWarnings && loadedConfig.disabledWarnings.length > 0) {
       finalConfig.disabledWarnings = [
@@ -43,7 +44,7 @@ export class Configs {
         ...overrides.disabledWarnings,
       ];
     }
-    
+
     Configs.instance_ = new Configs(finalConfig);
   }
 
@@ -68,6 +69,10 @@ export class Configs {
 
   public static get disabledWarnings(): readonly string[] {
     return Configs.instance.options.disabledWarnings;
+  }
+
+  public static get aiDumpPath(): string | undefined {
+    return Configs.instance.options.aiDumpPath;
   }
 
   public static isWarningDisabled(warningCode: string): boolean {
@@ -131,6 +136,12 @@ export class Configs {
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean);
+          }
+          break;
+
+        case "ai-dump-path":
+          if (value) {
+            config.aiDumpPath = value;
           }
           break;
       }

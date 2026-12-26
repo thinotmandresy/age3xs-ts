@@ -84,7 +84,7 @@
 These are just listed, no particular order.
 
 - [ ] Watch mode
-- [ ] Load .dmp.txt for runtime-only builtins (e.g. `cUnitType`, `cCiv`, `cCulture`, etc.)
+- [x] Load .dmp.txt for runtime-only AI builtins (e.g. `cUnitType`, `cCiv`, `cCulture`, etc.)
 - [ ] Alternatively, allow permissive policy to skip known prefixes
 - [ ] Stricter type checking (e.g. should not assign a UnitQuery to an AIPlan, both represented by `int`)
 - [ ] Complete builtin definitions for all editions and script types
