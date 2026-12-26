@@ -158,22 +158,6 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
     return true;
   }
 
-  private checkLegacyUnaryMinus(operand: UnaryExpr["operand"], location: SourceLocation): boolean {
-    if (!this.isLegacyEdition()) {
-      return true;
-    }
-
-    if (operand.kind !== "IntLiteral" && operand.kind !== "FloatLiteral") {
-      Diagnostics.report(ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR, location, {
-        operatorType: "Unary",
-        operator: "-",
-      });
-      return false;
-    }
-
-    return true;
-  }
-
   override visitError(_node: ErrorNode): DataType | null {
     return null;
   }
@@ -841,16 +825,21 @@ export class TypeChecker extends BaseVisitor<DataType | null> {
 
   override visitUnaryExpr(node: UnaryExpr): DataType | null {
     const op = node.operator;
-    
+    const isUnaryMinusLiteral = op === "-" &&
+      (node.operand.kind === "IntLiteral" || node.operand.kind === "FloatLiteral");
+    const isLegacyUnaryMinus = op === "-" && this.isLegacyEdition();
+
     if (op === "-") {
-      this.checkLegacyUnaryMinus(node.operand, node.location);
+      if (isLegacyUnaryMinus && !isUnaryMinusLiteral) {
+        Diagnostics.report(ErrorCode.SEM_UNARY_MINUS_LITERAL_ONLY, node.location, {});
+      }
     } else {
       this.checkLegacyUnaryOperator(op, node.prefix, node.location);
     }
-    
+
     const operandType = this.visit(node.operand);
 
-    if (!operandType) {
+    if (!operandType || (isLegacyUnaryMinus && !isUnaryMinusLiteral)) {
       return null;
     }
 

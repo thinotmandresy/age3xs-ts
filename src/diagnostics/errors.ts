@@ -63,6 +63,7 @@ export enum ErrorCode {
   SEM_VECTOR_VECTOR_DIVISION = "E40039",
   SEM_UNDEFINED_FUNCTION = "E40040",
   SEM_UNDEFINED_RULE = "E40041",
+  SEM_UNARY_MINUS_LITERAL_ONLY = "E40042",
 
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
@@ -290,6 +291,11 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "error",
     message: "Could not find any rule named '{name}'.",
     params: ["name"],
+  },
+  [ErrorCode.SEM_UNARY_MINUS_LITERAL_ONLY]: {
+    severity: "error",
+    message: "Unary operator '-' is only supported for integer and float literals.",
+    params: [],
   },
   [ErrorCode.SEM_LEGACY_UNSUPPORTED_OPERATOR]: {
     severity: "error",

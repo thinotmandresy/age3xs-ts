@@ -753,10 +753,11 @@ export class Parser {
     switch (type) {
       case TokenType.BANG:
       case TokenType.BIT_NOT:
-      case TokenType.MINUS:
       case TokenType.INCR:
       case TokenType.DECR:
         return 19;
+      case TokenType.MINUS:
+        return 25;
       default:
         return null;
     }
