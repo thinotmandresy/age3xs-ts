@@ -52,7 +52,6 @@
 
 - [x] Unreachable code detection
 - [x] Unreachable branch detection (always-true/false conditions)
-- [x] Infinite loop detection
 - [x] Switch fallthrough warnings
 - [x] All paths must return
 - [x] Missing return detection

@@ -67,7 +67,6 @@ export enum ErrorCode {
   // Control flow warnings
   W_UNREACHABLE_CODE = "W10001",
   W_UNREACHABLE_BRANCH = "W10002",
-  W_INFINITE_LOOP = "W10003",
   W_SWITCH_FALLTHROUGH = "W10004",
 
   // Data flow warnings
@@ -342,11 +341,6 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
     severity: "warning",
     message: "Branch condition is always {value}, making the {branch} branch unreachable.",
     params: ["value", "branch"],
-  },
-  [ErrorCode.W_INFINITE_LOOP]: {
-    severity: "warning",
-    message: "Infinite loop detected: loop has no reachable exit condition.",
-    params: [],
   },
   [ErrorCode.W_SWITCH_FALLTHROUGH]: {
     severity: "warning",

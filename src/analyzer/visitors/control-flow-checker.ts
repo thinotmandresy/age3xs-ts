@@ -68,10 +68,6 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
     return null;
   }
 
-  private hasExit(state: ExecutionState): boolean {
-    return state === "returns" || state === "breaks" || state === "continues";
-  }
-
   protected defaultResult(): ExecutionState {
     return "normal";
   }
@@ -268,12 +264,7 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
       this.visit(node.init);
     }
 
-    const isInfinite = node.condition === null;
-    const bodyState = this.visit(node.body);
-
-    if (isInfinite && !this.hasExit(bodyState)) {
-      Diagnostics.report(ErrorCode.W_INFINITE_LOOP, node.location, {});
-    }
+    this.visit(node.body);
 
     this.context.inLoop = prevInLoop;
     return "normal";
@@ -283,12 +274,7 @@ export class ControlFlowChecker extends BaseVisitor<ExecutionState> {
     const prevInLoop = this.context.inLoop;
     this.context.inLoop = true;
 
-    const constantCondition = this.evaluateConstantBoolean(node.condition);
-    const bodyState = this.visit(node.body);
-
-    if (constantCondition === true && !this.hasExit(bodyState)) {
-      Diagnostics.report(ErrorCode.W_INFINITE_LOOP, node.location, {});
-    }
+    this.visit(node.body);
 
     this.context.inLoop = prevInLoop;
     return "normal";
