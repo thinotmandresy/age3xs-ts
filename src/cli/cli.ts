@@ -11,12 +11,14 @@ export interface ConfigOverrides {
 interface CLIArgs {
   scriptPath: string;
   configPath?: string;
+  rootDir?: string;
   configOverrides?: ConfigOverrides;
 }
 
 export function parseCLIArgs(args: string[]): CLIArgs | null {
   let scriptPath: string | null = null;
   let configPath: string | null = null;
+  let rootDir: string | null = null;
   const configOverrides: ConfigOverrides = {};
   const disabledWarnings: string[] = [];
 
@@ -33,6 +35,12 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
         case "c":
           configPath = value;
           break;
+        case "root":
+        case "r":
+          if (value) {
+            rootDir = value;
+          }
+          break;
         case "edition":
         case "e":
           if (value === "definitive" || value === "legacy") {
@@ -47,7 +55,9 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
           break;
         case "policy":
         case "p":
-          if (value === "strict" || value === "moderate" || value === "lenient") {
+          if (
+            value === "strict" || value === "moderate" || value === "lenient"
+          ) {
             configOverrides.policy = value;
           }
           break;
@@ -72,13 +82,18 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
     } else if ((arg === "--config" || arg === "-c") && i + 1 < args.length) {
       configPath = args[i + 1];
       i++;
+    } else if ((arg === "--root" || arg === "-r") && i + 1 < args.length) {
+      rootDir = args[i + 1];
+      i++;
     } else if ((arg === "--edition" || arg === "-e") && i + 1 < args.length) {
       const value = args[i + 1];
       if (value === "definitive" || value === "legacy") {
         configOverrides.edition = value;
       }
       i++;
-    } else if ((arg === "--script-type" || arg === "-t") && i + 1 < args.length) {
+    } else if (
+      (arg === "--script-type" || arg === "-t") && i + 1 < args.length
+    ) {
       const value = args[i + 1];
       if (value === "rm" || value === "tr" || value === "ai") {
         configOverrides.scriptType = value;
@@ -90,7 +105,9 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
         configOverrides.policy = value;
       }
       i++;
-    } else if ((arg === "--disable-warning" || arg === "-w") && i + 1 < args.length) {
+    } else if (
+      (arg === "--disable-warning" || arg === "-w") && i + 1 < args.length
+    ) {
       const value = args[i + 1];
       if (value) {
         disabledWarnings.push(
@@ -101,7 +118,9 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
         );
       }
       i++;
-    } else if ((arg === "--ai-dump-path" || arg === "-a") && i + 1 < args.length) {
+    } else if (
+      (arg === "--ai-dump-path" || arg === "-a") && i + 1 < args.length
+    ) {
       configOverrides.aiDumpPath = args[i + 1];
       i++;
     } else if (!scriptPath && !arg.startsWith("--")) {
@@ -120,6 +139,9 @@ export function parseCLIArgs(args: string[]): CLIArgs | null {
   return {
     scriptPath,
     configPath: configPath ?? undefined,
-    configOverrides: Object.keys(configOverrides).length > 0 ? configOverrides : undefined,
+    rootDir: rootDir ?? undefined,
+    configOverrides: Object.keys(configOverrides).length > 0
+      ? configOverrides
+      : undefined,
   };
 }

@@ -50,6 +50,8 @@ deno task run [options] "path/to/your/script.xs"
 ### Options
 
 - `-c, --config=<path>`: Path to a configuration file.
+- `-r, --root=<path>`: Root directory used to resolve non-relative includes.
+  Defaults to the directory containing the entry script.
 - `-e, --edition=<edition>`: `definitive` (default) or `legacy` (for the 2007
   edition).
 - `-t, --script-type=<type>`: `rm` for random maps (default), `tr` for triggers,

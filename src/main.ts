@@ -18,6 +18,7 @@ Required:
 
 Options:
   -c, --config="path/to/config.cfg"       Path to configuration file
+  -r, --root="path/to/project/root"       Root directory used to resolve includes
 
   If specified, the following options will override the corresponding settings in the configuration file:
 
@@ -36,7 +37,7 @@ Configs.init(cliArgs.configPath, scriptDir, cliArgs.configOverrides);
 const lexer = new Lexer(cliArgs.scriptPath);
 const tokens = lexer.tokenize();
 
-const rootDir = scriptDir;
+const rootDir = cliArgs.rootDir ? path.resolve(cliArgs.rootDir) : scriptDir;
 const parser = new Parser(tokens, rootDir);
 const ast = parser.parse();
 
