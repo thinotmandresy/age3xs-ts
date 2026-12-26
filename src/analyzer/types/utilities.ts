@@ -203,6 +203,9 @@ export function isNumericLike(type: DataType): boolean {
 }
 
 export function isVectorLike(type: DataType): boolean {
+  if (type.kind === "primitive") {
+    return (type as PrimitiveType).name === "vector";
+  }
   if (type.kind === "class") {
     return (type as ClassType).name === "vector";
   }
