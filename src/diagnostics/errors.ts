@@ -75,6 +75,8 @@ export enum ErrorCode {
   W_WRITE_ONLY_VARIABLE = "W11002",
   W_UNUSED_PARAMETER = "W11003",
   W_COULD_BE_CONST = "W11004",
+  W_UNUSED_FUNCTION = "W11005",
+  W_UNUSED_RULE = "W11006",
 }
 
 const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
@@ -371,7 +373,19 @@ const ErrorRegistry: Record<ErrorCode, ErrorDefinition> = {
   },
   [ErrorCode.W_COULD_BE_CONST]: {
     severity: "warning",
-    message: "Variable '{name}' is never reassigned and could be declared as 'const'.",
+    message:
+      "Variable '{name}' is never reassigned and could be declared as 'const'.",
+    params: ["name"],
+  },
+  [ErrorCode.W_UNUSED_FUNCTION]: {
+    severity: "warning",
+    message:
+      "Function '{name}' is declared but never reachable from main or an active rule.",
+    params: ["name"],
+  },
+  [ErrorCode.W_UNUSED_RULE]: {
+    severity: "warning",
+    message: "Rule '{name}' is declared but never reachable.",
     params: ["name"],
   },
 };
