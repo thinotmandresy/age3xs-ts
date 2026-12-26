@@ -47,24 +47,40 @@ await analyzer.analyze(ast);
 const errors = Diagnostics.getErrors();
 const warnings = Diagnostics.getWarnings();
 
-for (const diagnostic of errors) {
-  const { location, message, code } = diagnostic;
-  const locationStr = `${location.file}:${location.line}:${location.column}`;
-  console.error(`\x1b[41m\x1b[37m ERROR ${code} \x1b[0m \x1b[34m${locationStr}\x1b[0m`);
-  console.error(`\x1b[31m|\x1b[0m`);
-  console.error(`\x1b[31m|\x1b[0m    ${message}`);
-  console.error(`\x1b[31m|\x1b[0m`);
-  console.error();
-}
+const diagnostics = [...errors, ...warnings].sort((a, b) => {
+  const fileA = path.relative(rootDir, path.resolve(a.location.file));
+  const fileB = path.relative(rootDir, path.resolve(b.location.file));
+  const fileComparison = fileA.localeCompare(fileB);
+  if (fileComparison !== 0) return fileComparison;
 
-for (const diagnostic of warnings) {
+  const lineComparison = a.location.line - b.location.line;
+  if (lineComparison !== 0) return lineComparison;
+
+  const columnComparison = a.location.column - b.location.column;
+  if (columnComparison !== 0) return columnComparison;
+
+  const severityA = a.severity === "error" ? 0 : 1;
+  const severityB = b.severity === "error" ? 0 : 1;
+  if (severityA !== severityB) return severityA - severityB;
+
+  return a.code.localeCompare(b.code);
+});
+
+const codeWidth = diagnostics.reduce(
+  (width, diagnostic) => Math.max(width, diagnostic.code.length),
+  0,
+);
+
+for (const diagnostic of diagnostics) {
   const { location, message, code } = diagnostic;
   const locationStr = `${location.file}:${location.line}:${location.column}`;
-  console.error(`\x1b[43m\x1b[30m WARNING ${code} \x1b[0m \x1b[34m${locationStr}\x1b[0m`);
-  console.error(`\x1b[33m|\x1b[0m`);
-  console.error(`\x1b[33m|\x1b[0m    ${message}`);
-  console.error(`\x1b[33m|\x1b[0m`);
-  console.error();
+  const isError = diagnostic.severity === "error";
+  const color = isError ? "\x1b[41m\x1b[37m" : "\x1b[43m\x1b[30m";
+  console.error(
+    `${color}${
+      code.padEnd(codeWidth)
+    }\x1b[0m ${message}  \x1b[34m${locationStr}\x1b[0m`,
+  );
 }
 
 if (errors.length > 0) {
