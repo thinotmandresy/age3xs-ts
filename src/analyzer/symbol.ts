@@ -51,13 +51,34 @@ export interface LabelSymbol extends SymbolEntry {
   kind: "label";
 }
 
+function isMutableFunction(symbol: SymbolEntry): symbol is FunctionSymbol {
+  return symbol.kind === "function" &&
+    "modifiers" in symbol &&
+    Array.isArray(symbol.modifiers) &&
+    symbol.modifiers.includes("mutable");
+}
+
 export class SymbolTable {
   private symbols: Map<string, SymbolEntry> = new Map();
+  private mutableFunctionRedefinitions: Set<string> = new Set();
   private nextSymbolId = 0;
 
   constructor(public parent: SymbolTable | null = null) {}
 
   public define(symbol: SymbolEntry): void {
+    const localExisting = this.symbols.get(symbol.name);
+    if (
+      localExisting &&
+      isMutableFunction(localExisting) &&
+      symbol.kind === "function" &&
+      !this.mutableFunctionRedefinitions.has(symbol.name)
+    ) {
+      this.mutableFunctionRedefinitions.add(symbol.name);
+      symbol.id = localExisting.id;
+      this.symbols.set(symbol.name, symbol);
+      return;
+    }
+
     const existing = this.lookup(symbol.name);
     if (existing) {
       Diagnostics.report(ErrorCode.SEM_DUPLICATE_SYMBOL, symbol.location, {
